@@ -151,7 +151,7 @@ export function CommandCentrePage() {
             <span className="size-2.5 rounded-full" style={{ background: s.color }} aria-hidden /> {s.label}
           </li>
         ))}
-        {basemapKind === 'outline' && <li className="text-ink-muted">Outline map: no street tiles configured.</li>}
+        {basemapKind === 'outline' && <li className="text-ink-muted">Outline map: street tiles are turned off.</li>}
       </ul>
 
       {dialog === 'position' && selected && (

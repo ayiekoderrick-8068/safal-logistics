@@ -7,13 +7,17 @@ import world from 'world-atlas/countries-50m.json'
  * Basemap choice, in order:
  *   VITE_MAP_PMTILES_URL  a self-hosted PMTiles extract (Protomaps schema): works offline
  *   VITE_MAP_TILE_URL     an online raster tile template, e.g. your tile provider
- *   neither               country outlines bundled with the app (no network requests)
+ *   VITE_MAP_STYLE_URL    a vector style; default OpenFreeMap (free, no key, streets and places)
+ * Set VITE_MAP_STYLE_URL=none for the bundled country outlines with no network requests.
+ * The outlines are also the fallback when the online style cannot be loaded.
  */
 const PMTILES = import.meta.env.VITE_MAP_PMTILES_URL as string | undefined
 const RASTER = import.meta.env.VITE_MAP_TILE_URL as string | undefined
+const STYLE = (import.meta.env.VITE_MAP_STYLE_URL as string | undefined) || 'https://tiles.openfreemap.org/styles/liberty'
 const ATTRIBUTION = (import.meta.env.VITE_MAP_ATTRIBUTION as string | undefined) ?? '© OpenStreetMap contributors'
 
-export const basemapKind: 'pmtiles' | 'raster' | 'outline' = PMTILES ? 'pmtiles' : RASTER ? 'raster' : 'outline'
+export const basemapKind: 'pmtiles' | 'raster' | 'streets' | 'outline' =
+  PMTILES ? 'pmtiles' : RASTER ? 'raster' : STYLE === 'none' ? 'outline' : 'streets'
 export const pmtilesUrl = PMTILES
 
 const SEA = '#cfe6ee'
@@ -29,7 +33,7 @@ function vectorLayers(): LayerSpecification[] {
   ]
 }
 
-export function basemapStyle(): StyleSpecification {
+export function basemapStyle(): StyleSpecification | string {
   if (PMTILES) {
     return {
       version: 8,
@@ -44,6 +48,10 @@ export function basemapStyle(): StyleSpecification {
       layers: [{ id: 'base', type: 'raster', source: 'base' }],
     }
   }
+  return basemapKind === 'streets' ? STYLE : outlineStyle()
+}
+
+export function outlineStyle(): StyleSpecification {
   const topology = world as unknown as Topology<{ countries: GeometryCollection }>
   return {
     version: 8,

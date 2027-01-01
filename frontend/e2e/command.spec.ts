@@ -9,11 +9,20 @@ test('fleet command centre shows labelled simulated positions and accepts a manu
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { name: 'Operations Overview' })).toBeVisible()
 
+  // The public search service is replaced so the test needs no internet.
+  await page.route('https://photon.komoot.io/**', (route) =>
+    route.fulfill({ json: { features: [{ geometry: { coordinates: [36.82, -1.29] }, properties: { name: 'Test Depot', city: 'Nairobi' } }] } }),
+  )
   await page.goto('/fleet-map')
   await expect(page.getByRole('heading', { name: 'Fleet Command Centre' })).toBeVisible()
   await expect(page.getByText('Simulated positions.')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Fleet map' }).locator('canvas')).toBeVisible()
   await expect(page.locator('.fleet-site').first()).toBeAttached()
+
+  await page.getByRole('searchbox', { name: 'Search places' }).fill('depot')
+  await page.getByRole('button', { name: /Test Depot/ }).click()
+  await expect(page.locator('.maplibregl-popup')).toContainText('Nairobi')
+  await page.getByRole('button', { name: 'Clear search' }).click()
 
   await page.getByRole('searchbox', { name: 'Search vehicles' }).fill('KDB 118M')
   await page.getByRole('button', { name: /KDB 118M.*·/ }).first().click()
