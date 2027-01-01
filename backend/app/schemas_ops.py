@@ -325,6 +325,10 @@ class DeliverIn(BaseModel):
     actual_arrival_at: AwareDatetime | None = Field(default=None, description="Defaults to now")
     delay_cause: DelayCause | None = None
     delay_notes: str | None = Field(default=None, max_length=500)
+    # Proof of delivery and closing odometer reading (all optional).
+    received_by: str | None = Field(default=None, max_length=120)
+    delivery_note: str | None = Field(default=None, max_length=500)
+    odometer_km: Decimal | None = Field(default=None, ge=0, le=9_999_999, decimal_places=1)
 
 
 class FlagDelayIn(BaseModel):

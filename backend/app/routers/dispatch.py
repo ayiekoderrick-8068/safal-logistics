@@ -49,6 +49,7 @@ from ..services.operations import (
     schedule_out,
     utcnow,
 )
+from ..services.orders import order_for_schedule
 from ..services.turnaround import percent
 
 router = APIRouter(prefix="/api", tags=["dispatch"])
@@ -126,6 +127,11 @@ def ready_for_dispatch(db: DB, _: Reader) -> list[ScheduleOut]:
     return [schedule_out(s, target, now) for s in rows]
 
 
+@router.get("/dispatches/{dispatch_id}", response_model=DispatchOut)
+def get_dispatch(dispatch_id: int, db: DB, _: Reader) -> DispatchOut:
+    return _outs(db, [_get(db, dispatch_id)])[0]
+
+
 @router.post("/dispatches", response_model=DispatchOut, status_code=status.HTTP_201_CREATED)
 def create_dispatch(body: DispatchIn, request: Request, db: DB, user: OpsWriter) -> DispatchOut:
     schedule = db.get(
@@ -142,6 +148,9 @@ def create_dispatch(body: DispatchIn, request: Request, db: DB, user: OpsWriter)
     route = db.get(Route, body.route_id)
     if route is None or not route.is_active:
         raise invalid("Route not found or inactive")
+    order = order_for_schedule(db, schedule.id)
+    if order is not None and order.route_id != route.id:
+        raise conflict(f"{order.number} is for {order.route.label}; dispatch it on that route.")
 
     # Compliance & availability are re-validated here, at the moment of dispatch, on the
     # server: a client cannot bypass them and a document that lapsed after booking blocks.
@@ -178,6 +187,7 @@ def create_dispatch(body: DispatchIn, request: Request, db: DB, user: OpsWriter)
         status=DispatchStatus.IN_TRANSIT,
         notes=body.notes,
         created_by_id=user.id,
+        odometer_start_km=schedule.truck.odometer_km,
     )
     schedule.truck.status = TruckStatus.IN_TRANSIT
     db.add(d)
@@ -214,6 +224,13 @@ def deliver(
     if delayed and body.delay_cause is None and not already_explained:
         raise invalid(f"This delivery is {late_minutes} min late: select a delay cause.")
 
+    if body.odometer_km is not None:
+        start = d.odometer_start_km or d.truck.odometer_km
+        if start is not None and body.odometer_km < start:
+            raise invalid(f"Odometer cannot be below the reading at departure ({start} km).")
+        d.odometer_end_km = d.truck.odometer_km = body.odometer_km
+    d.received_by, d.delivery_note = body.received_by, body.delivery_note
+    d.in_transit_at = d.in_transit_at or d.dispatched_at
     d.actual_arrival_at, d.status, d.is_delayed = at, DispatchStatus.DELIVERED, delayed
     if delayed and body.delay_cause is not None:
         db.add(

@@ -3,11 +3,11 @@
 import hashlib
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.orm import Session
 
-from ..models import PositionSource, TruckStatus, VehiclePosition
+from ..models import Dispatch, DispatchStatus, PositionSource, TruckStatus, VehiclePosition
 
 STALE_AFTER = timedelta(minutes=30)
 IDLE_SPEED_KMH = 2.0
@@ -15,6 +15,20 @@ IDLE_SPEED_KMH = 2.0
 
 def hash_key(key: str) -> str:
     return hashlib.sha256(key.encode()).hexdigest()
+
+
+def confirm_transit(db: Session, truck_id: int, at: datetime) -> None:
+    """A real position reported after departure shows the trip is under way."""
+    db.execute(
+        update(Dispatch)
+        .where(
+            Dispatch.truck_id == truck_id,
+            Dispatch.status == DispatchStatus.IN_TRANSIT,
+            Dispatch.in_transit_at.is_(None),
+            Dispatch.dispatched_at < at,
+        )
+        .values(in_transit_at=at)
+    )
 
 
 def latest_positions(db: Session, truck_ids: list[int]) -> dict[int, VehiclePosition]:

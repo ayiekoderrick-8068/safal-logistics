@@ -72,3 +72,22 @@ a truck needs an active driver with an unexpired licence before it can be dispat
 | Record a position, edit site coordinates | operations, fleet manager |
 | Register and disable devices | fleet manager |
 | See drivers' phone and licence details | operations, fleet manager, compliance |
+
+## Delivery orders, order board and trips
+
+The board stage of an order is derived, never stored:
+
+| Stage | Means |
+|-------|-------|
+| Pending | No loading booking (or the booking was cancelled) |
+| Assigned | Truck and bay booked |
+| Loading | Truck arrived, loading, or loaded and waiting to leave |
+| Dispatched | Truck left the site; not yet confirmed under way |
+| In transit | A GPS or manual position after departure, or a manual confirmation |
+| Delivered | Arrival recorded (the board shows the last 48 hours) |
+
+"Dispatched" and "In transit" are both `in_transit` dispatches elsewhere in the system, so
+existing reports are unchanged. Truck suggestion is a fixed rule: the smallest truck that
+fits the weight, has valid documents and a licensed driver, and has no overlapping booking.
+Orders travel on one truck; split loads are not supported. Loads booked directly on the
+Loading Bays page have no order and are only counted on the board.

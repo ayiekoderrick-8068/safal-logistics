@@ -21,6 +21,7 @@ from .models import (
     ComplianceDocument,
     DelayCause,
     DelayIncident,
+    DeliveryOrder,
     Dispatch,
     DispatchStatus,
     DocumentType,
@@ -30,6 +31,7 @@ from .models import (
     IncidentStatus,
     LoadingBay,
     LoadingSchedule,
+    OrderPriority,
     Route,
     ScheduleStatus,
     Site,
@@ -94,6 +96,39 @@ def _has_operational_data(db: Session) -> bool:
     )
 
 
+CUSTOMERS = ["Sample Hardware Ltd", "Sample Builders", "Sample Distributors"]
+
+
+def _sample_orders(db: Session, routes: list[Route], now: datetime) -> None:
+    """Orders for today's and recent loads, plus a few still waiting for a truck."""
+    db.flush()
+    loads = db.scalars(
+        select(LoadingSchedule)
+        .where(LoadingSchedule.scheduled_start >= now - timedelta(days=2))
+        .order_by(LoadingSchedule.scheduled_start)
+    ).all()
+    rows = [(s, s.dispatch.route if s.dispatch else routes[s.id % len(routes)]) for s in loads]
+    rows += [(None, routes[i]) for i in range(3)]
+    for number, (schedule, route) in enumerate(rows, start=1):
+        # Booked the day before loading, so trip timelines read in order.
+        booked = min(schedule.scheduled_start - timedelta(days=1), now) if schedule else now
+        if schedule:
+            schedule.created_at = booked
+        capacity = float(schedule.truck.capacity_tonnes) if schedule else 12 + number % 3 * 6
+        db.add(
+            DeliveryOrder(
+                number=f"ORD-{now.year}-{number:05d}",
+                customer=CUSTOMERS[number % len(CUSTOMERS)],
+                route=route,
+                weight_tonnes=Decimal(str(round(capacity * 0.8, 2))),
+                priority=OrderPriority.HIGH if number % 4 == 0 else OrderPriority.NORMAL,
+                required_by=now + timedelta(days=1 + number % 3),
+                schedule=schedule,
+                created_at=booked,
+            )
+        )
+
+
 def clear_sample_data(db: Session) -> None:
     if not is_sample_data(db):
         raise RuntimeError("Refusing to clear: the database is not marked as sample data.")
@@ -111,6 +146,7 @@ def clear_sample_data(db: Session) -> None:
         Site,
         DriverAssignment,
         DelayIncident,
+        DeliveryOrder,
         Dispatch,
         LoadingSchedule,
         ComplianceDocument,
@@ -244,6 +280,7 @@ def load_sample_data(db: Session, today: date | None = None, seed: int = 2026) -
                     dispatched_at=depart,
                     expected_arrival_at=expected,
                     status=DispatchStatus.IN_TRANSIT,
+                    in_transit_at=depart,
                 )
                 load_no += 1
                 if actual <= now:
@@ -298,6 +335,7 @@ def load_sample_data(db: Session, today: date | None = None, seed: int = 2026) -
                     counts["delays"] += 1
 
     trucks[-1].status = TruckStatus.MAINTENANCE
+    _sample_orders(db, routes, now)
 
     authorities = {
         DocumentType.INSURANCE: "Sample Insurer Ltd",

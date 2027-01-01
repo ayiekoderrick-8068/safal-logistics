@@ -165,6 +165,11 @@ def list_schedules(
     )
 
 
+@router.get("/schedules/{schedule_id}", response_model=ScheduleOut)
+def get_schedule(schedule_id: int, db: DB, _: Reader) -> ScheduleOut:
+    return schedule_out(_get_schedule(db, schedule_id), default_target(db), utcnow())
+
+
 @router.post("/schedules", response_model=ScheduleOut, status_code=status.HTTP_201_CREATED)
 def create_schedule(body: ScheduleIn, request: Request, db: DB, user: OpsWriter) -> ScheduleOut:
     truck = db.get(Truck, body.truck_id)

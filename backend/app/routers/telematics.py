@@ -14,7 +14,7 @@ from ..db import get_db
 from ..models import PositionSource, TrackingDevice
 from ..schemas_tracking import DeviceBatch, IngestResult
 from ..services.operations import commit, not_in_future, utcnow
-from ..services.tracking import add_fixes, hash_key
+from ..services.tracking import add_fixes, confirm_transit, hash_key
 
 router = APIRouter(prefix="/api/telematics", tags=["telematics"])
 
@@ -49,6 +49,7 @@ def ingest(
         for fix in body.positions
     ]
     added = add_fixes(db, rows)
+    confirm_transit(db, device.truck_id, max(r["recorded_at"] for r in rows))
     device.last_seen_at = utcnow()
     commit(db)
     return IngestResult(accepted=added, duplicates=len(rows) - added)

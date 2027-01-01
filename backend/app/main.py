@@ -22,10 +22,12 @@ from .routers import (
     maintenance_parts,
     maintenance_pm,
     maintenance_work,
+    orders,
     reports,
     system,
     telematics,
     tracking,
+    trips,
     users,
 )
 
@@ -65,6 +67,8 @@ def create_app() -> FastAPI:
         fleet,
         loading,
         dispatch,
+        orders,
+        trips,
         compliance,
         incidents,
         alerts,

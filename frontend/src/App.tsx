@@ -22,6 +22,10 @@ const VehicleProfilePage = lazy(() =>
 const CommandCentrePage = lazy(() =>
   import('./pages/command/CommandCentrePage').then((m) => ({ default: m.CommandCentrePage })),
 )
+const DispatchBoardPage = lazy(() =>
+  import('./pages/orders/DispatchBoardPage').then((m) => ({ default: m.DispatchBoardPage })),
+)
+const TripPage = lazy(() => import('./pages/orders/TripPage').then((m) => ({ default: m.TripPage })))
 const LoadingBaysPage = lazy(() =>
   import('./pages/loading/LoadingBaysPage').then((m) => ({ default: m.LoadingBaysPage })),
 )
@@ -119,6 +123,8 @@ export function AppRoutes() {
         <Route path="fleet" element={<Lazy><FleetPage /></Lazy>} />
         <Route path="fleet/:truckId" element={<Lazy><VehicleProfilePage /></Lazy>} />
         <Route path="fleet-map" element={<Lazy><CommandCentrePage /></Lazy>} />
+        <Route path="dispatch-board" element={<Lazy><DispatchBoardPage /></Lazy>} />
+        <Route path="trips/:dispatchId" element={<Lazy><TripPage /></Lazy>} />
         <Route path="loading-bays" element={<Lazy><LoadingBaysPage /></Lazy>} />
         <Route path="dispatch" element={<Lazy><DispatchPage /></Lazy>} />
         <Route path="compliance" element={<Lazy><ComplianceRecordsPage /></Lazy>} />

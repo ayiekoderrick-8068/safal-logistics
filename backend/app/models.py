@@ -118,6 +118,13 @@ class PositionSource(enum.StrEnum):
     SIMULATED = "simulated"  # demonstration data, never a real location
 
 
+class OrderPriority(enum.StrEnum):
+    LOW = "low"
+    NORMAL = "normal"
+    HIGH = "high"
+    URGENT = "urgent"
+
+
 class ScheduleStatus(enum.StrEnum):
     SCHEDULED = "scheduled"
     ARRIVED = "arrived"
@@ -495,10 +502,66 @@ class Dispatch(TimestampMixin, Base):
     is_delayed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     notes: Mapped[str | None] = mapped_column(Text)
     created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # Set when the trip is confirmed under way (a position report or a manual confirmation).
+    # While NULL an open dispatch shows as "Dispatched" rather than "In transit".
+    in_transit_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    received_by: Mapped[str | None] = mapped_column(String(120))  # proof of delivery
+    delivery_note: Mapped[str | None] = mapped_column(String(500))
+    odometer_start_km: Mapped[Decimal | None] = mapped_column(Numeric(10, 1))
+    odometer_end_km: Mapped[Decimal | None] = mapped_column(Numeric(10, 1))
 
     truck: Mapped[Truck] = relationship()
     route: Mapped[Route] = relationship()
     schedule: Mapped[LoadingSchedule | None] = relationship(back_populates="dispatch")
+
+
+class DeliveryOrder(TimestampMixin, Base):
+    """A customer's delivery requirement. Its board stage is not stored: it is derived from
+    the linked loading booking and dispatch, so the two can never disagree."""
+
+    __tablename__ = "delivery_orders"
+    __table_args__ = (
+        CheckConstraint("weight_tonnes > 0", name="weight_positive"),
+        CheckConstraint(
+            "(cancelled_at IS NULL) = (cancel_reason IS NULL)", name="cancelled_has_reason"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    number: Mapped[str] = mapped_column(String(20), unique=True)  # ORD-2027-00001
+    customer: Mapped[str] = mapped_column(String(120))
+    route_id: Mapped[int] = mapped_column(ForeignKey("routes.id", ondelete="RESTRICT"))
+    weight_tonnes: Mapped[Decimal] = mapped_column(Numeric(6, 2))
+    priority: Mapped[OrderPriority] = mapped_column(
+        _enum(OrderPriority, "order_priority"), default=OrderPriority.NORMAL
+    )
+    required_by: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    notes: Mapped[str | None] = mapped_column(Text)
+    schedule_id: Mapped[int | None] = mapped_column(
+        ForeignKey("loading_schedules.id", ondelete="SET NULL"), unique=True
+    )
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancel_reason: Mapped[str | None] = mapped_column(String(255))
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+    route: Mapped[Route] = relationship()
+    schedule: Mapped[LoadingSchedule | None] = relationship()
+
+
+class TripNote(Base):
+    """Append-only note on a trip."""
+
+    __tablename__ = "trip_notes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    dispatch_id: Mapped[int] = mapped_column(
+        ForeignKey("dispatches.id", ondelete="CASCADE"), index=True
+    )
+    body: Mapped[str] = mapped_column(String(500))
+    author_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    author: Mapped[User | None] = relationship()
 
 
 class DelayIncident(TimestampMixin, Base):

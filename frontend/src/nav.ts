@@ -2,6 +2,7 @@ import {
   Activity,
   BarChart3,
   ClipboardList,
+  Columns3,
   FileText,
   LayoutDashboard,
   Map as MapIcon,
@@ -67,6 +68,10 @@ export const NAV: NavSection[] = [
       {
         to: '/loading-bays', label: 'Loading Bays', title: 'Loading Bays & Scheduling', icon: Warehouse,
         description: 'Schedule loading and record bay timestamps.',
+      },
+      {
+        to: '/dispatch-board', label: 'Order Board', title: 'Order Board', icon: Columns3,
+        description: 'Delivery orders from request to delivery.',
       },
       {
         to: '/dispatch', label: 'Dispatch', title: 'Dispatch Management', icon: Send,

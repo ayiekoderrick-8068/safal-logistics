@@ -38,7 +38,14 @@ from ..schemas_tracking import (
 )
 from ..services.app_settings import is_sample_data
 from ..services.operations import commit, conflict, not_found, not_in_future, utcnow
-from ..services.tracking import STALE_AFTER, add_fixes, hash_key, latest_positions, map_status
+from ..services.tracking import (
+    STALE_AFTER,
+    add_fixes,
+    confirm_transit,
+    hash_key,
+    latest_positions,
+    map_status,
+)
 
 router = APIRouter(prefix="/api", tags=["tracking"])
 Reader = Annotated[User, Depends(get_current_user)]
@@ -155,6 +162,7 @@ def record_position(
     }
     if not add_fixes(db, [fix]):
         raise conflict("A manual position for that time is already recorded.")
+    confirm_transit(db, truck.id, at)
     record_event(
         db,
         action="position.recorded",
