@@ -16,6 +16,12 @@ import { WelcomePage } from './pages/WelcomePage'
 // Charting code is heavy: load module pages only when they are opened.
 const OverviewPage = lazy(() => import('./pages/overview/OverviewPage').then((m) => ({ default: m.OverviewPage })))
 const FleetPage = lazy(() => import('./pages/fleet/FleetPage').then((m) => ({ default: m.FleetPage })))
+const VehicleProfilePage = lazy(() =>
+  import('./pages/fleet/VehicleProfilePage').then((m) => ({ default: m.VehicleProfilePage })),
+)
+const CommandCentrePage = lazy(() =>
+  import('./pages/command/CommandCentrePage').then((m) => ({ default: m.CommandCentrePage })),
+)
 const LoadingBaysPage = lazy(() =>
   import('./pages/loading/LoadingBaysPage').then((m) => ({ default: m.LoadingBaysPage })),
 )
@@ -111,6 +117,8 @@ export function AppRoutes() {
       >
         <Route index element={<Lazy><OverviewPage /></Lazy>} />
         <Route path="fleet" element={<Lazy><FleetPage /></Lazy>} />
+        <Route path="fleet/:truckId" element={<Lazy><VehicleProfilePage /></Lazy>} />
+        <Route path="fleet-map" element={<Lazy><CommandCentrePage /></Lazy>} />
         <Route path="loading-bays" element={<Lazy><LoadingBaysPage /></Lazy>} />
         <Route path="dispatch" element={<Lazy><DispatchPage /></Lazy>} />
         <Route path="compliance" element={<Lazy><ComplianceRecordsPage /></Lazy>} />

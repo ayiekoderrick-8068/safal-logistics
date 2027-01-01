@@ -99,6 +99,19 @@ def clear_sample(args: argparse.Namespace) -> int:
     return 0
 
 
+def simulate_positions_cmd(_: argparse.Namespace) -> int:
+    from .services.simulation import simulate_positions
+
+    with SessionLocal() as db:
+        try:
+            added = simulate_positions(db)
+        except RuntimeError as exc:
+            print(exc, file=sys.stderr)
+            return 1
+    print(f"Stored {added} SIMULATED positions (labelled as simulated in the UI).")
+    return 0
+
+
 def load_maintenance_sample_cmd(_: argparse.Namespace) -> int:
     from .maintenance_sample import load_maintenance_sample
 
@@ -235,6 +248,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("load-sample", help="Load the labelled sample dataset").set_defaults(
         func=load_sample
     )
+
+    sub.add_parser(
+        "simulate-positions", help="Refresh SIMULATED vehicle positions (sample data only)"
+    ).set_defaults(func=simulate_positions_cmd)
 
     p = sub.add_parser("clear-sample", help="Delete the sample dataset")
     p.add_argument("--yes", action="store_true")

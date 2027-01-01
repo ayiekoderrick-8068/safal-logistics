@@ -18,7 +18,13 @@ PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
 
 @pytest.fixture
 def truck(auth_client: TestClient) -> int:
-    r = auth_client.post("/api/trucks", json={"registration": "KDA 100A", "capacity_tonnes": 12})
+    driver = auth_client.post(
+        "/api/drivers", json={"full_name": "Jane Doe", "licence_number": "DL-900"}
+    )
+    r = auth_client.post(
+        "/api/trucks",
+        json={"registration": "KDA 100A", "capacity_tonnes": 12, "driver_id": driver.json()["id"]},
+    )
     return r.json()["id"]
 
 

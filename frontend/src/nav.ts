@@ -4,6 +4,7 @@ import {
   ClipboardList,
   FileText,
   LayoutDashboard,
+  Map as MapIcon,
   Megaphone,
   Send,
   Settings,
@@ -55,6 +56,10 @@ export const NAV: NavSection[] = [
   {
     label: 'Operations',
     items: [
+      {
+        to: '/fleet-map', label: 'Fleet Command', title: 'Fleet Command Centre', icon: MapIcon,
+        description: 'Where each vehicle is and what it is doing.',
+      },
       {
         to: '/fleet', label: 'Fleet & Trucks', title: 'Fleet Management', icon: Truck,
         description: 'Register trucks, assign drivers and track availability.',

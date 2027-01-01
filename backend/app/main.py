@@ -24,6 +24,8 @@ from .routers import (
     maintenance_work,
     reports,
     system,
+    telematics,
+    tracking,
     users,
 )
 
@@ -55,6 +57,8 @@ def create_app() -> FastAPI:
     app.include_router(system.router)
     app.include_router(auth.router)
     app.include_router(users.router)
+    # Device ingestion authenticates with a per-device key, not a user session.
+    app.include_router(telematics.router)
     # Logistics Operations
     for module in (
         dashboard,
@@ -66,6 +70,7 @@ def create_app() -> FastAPI:
         alerts,
         analytics,
         reports,
+        tracking,
     ):
         app.include_router(module.router, dependencies=LOGISTICS)
     # Maintenance Operations

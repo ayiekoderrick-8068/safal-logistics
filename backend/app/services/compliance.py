@@ -163,4 +163,17 @@ def evaluate_trucks(db: Session, trucks: list[Truck], today: date) -> dict[int, 
 
 def dispatch_blockers(db: Session, truck: Truck, today: date) -> list[str]:
     """Server-side gate used at the moment of dispatch."""
-    return evaluate_trucks(db, [truck], today)[truck.id].blockers
+    return evaluate_trucks(db, [truck], today)[truck.id].blockers + driver_blockers(truck, today)
+
+
+def driver_blockers(truck: Truck, today: date) -> list[str]:
+    """A truck leaves only with an active driver whose licence has not expired. A licence
+    with no recorded expiry date does not block."""
+    driver = truck.driver
+    if driver is None:
+        return [f"{truck.registration} has no driver assigned."]
+    if not driver.is_active:
+        return [f"{driver.full_name} is not an active driver."]
+    if driver.licence_expiry and driver.licence_expiry < today:
+        return [f"{driver.full_name}'s driving licence expired on {_fmt(driver.licence_expiry)}."]
+    return []

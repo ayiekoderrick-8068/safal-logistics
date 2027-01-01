@@ -50,3 +50,17 @@
 @utility card {
   @apply rounded-2xl border border-white/70 bg-white shadow-[0_4px_20px_-8px_rgba(15,43,61,0.18)];
 }
+
+/* Fleet map markers (plain DOM elements created for MapLibre). */
+.fleet-marker { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+.fleet-marker-dot { width: 16px; height: 16px; border-radius: 9999px; background: var(--marker); border: 2px solid #fff; box-shadow: 0 1px 4px rgb(15 43 61 / 0.45); position: relative; }
+.fleet-marker-dot.has-heading::after { content: ''; position: absolute; left: 50%; top: -10px; translate: -50% 0; border: 5px solid transparent; border-top: 0; border-bottom: 8px solid var(--marker); }
+.fleet-marker.is-simulated .fleet-marker-dot { outline: 2px dashed var(--marker); outline-offset: 2px; }
+.fleet-marker.is-stale { opacity: 0.6; }
+.fleet-marker-label { font: 600 11px/1.3 var(--font-sans); color: var(--color-ink); background: rgb(255 255 255 / 0.92); border-radius: 4px; padding: 0 4px; display: none; }
+.fleet-marker:hover, .fleet-marker:focus-visible, .fleet-marker.is-selected { z-index: 2; }
+.fleet-marker:hover .fleet-marker-label, .fleet-marker:focus-visible .fleet-marker-label, .fleet-marker.is-selected .fleet-marker-label { display: block; }
+.fleet-marker.is-selected .fleet-marker-dot { width: 22px; height: 22px; }
+.fleet-site { font: 600 11px/1.3 var(--font-sans); color: var(--color-ink-muted); text-shadow: 0 0 3px #fff, 0 0 3px #fff; translate: 0 18px; pointer-events: none; }
+.fleet-cluster { width: 30px; height: 30px; border-radius: 9999px; background: var(--color-primary); color: #fff; border: 2px solid #fff; box-shadow: 0 1px 5px rgb(15 43 61 / 0.5); font: 700 13px/1 var(--font-sans); cursor: pointer; z-index: 1; }
+.fleet-cluster.is-simulated { outline: 2px dashed var(--color-primary); outline-offset: 2px; }

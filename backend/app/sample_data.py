@@ -26,13 +26,19 @@ from .models import (
     DocumentType,
     Driver,
     DriverAssignment,
+    FuelType,
     IncidentStatus,
     LoadingBay,
     LoadingSchedule,
     Route,
     ScheduleStatus,
+    Site,
+    TrackingDevice,
     Truck,
     TruckStatus,
+    VehicleCategory,
+    VehicleCondition,
+    VehiclePosition,
 )
 from .services.app_settings import SAMPLE_DATA_KEY, delete_setting, is_sample_data, set_setting
 
@@ -49,6 +55,8 @@ DRIVERS = [
     "Collins Wanjala",
     "Dennis Cheruiyot",
     "Moses Njoroge",
+    "Faith Achieng",
+    "Grace Wambui",
 ]
 TRUCKS = [
     ("KDG 752R", "Isuzu", "FVZ", "16"),
@@ -98,6 +106,9 @@ def clear_sample_data(db: Session) -> None:
     )
     for model in (
         Alert,
+        VehiclePosition,
+        TrackingDevice,
+        Site,
         DriverAssignment,
         DelayIncident,
         Dispatch,
@@ -147,6 +158,11 @@ def load_sample_data(db: Session, today: date | None = None, seed: int = 2026) -
             model=model,
             capacity_tonnes=Decimal(cap),
             driver=drivers[i] if i < len(drivers) else None,
+            category=VehicleCategory.TRACTOR_UNIT if Decimal(cap) >= 24 else VehicleCategory.RIGID,
+            year=2016 + i % 8,
+            fuel_type=FuelType.DIESEL,
+            odometer_km=Decimal(60_000 + 17_350 * i),
+            condition=VehicleCondition.FAIR if i % 5 == 4 else VehicleCondition.GOOD,
         )
         for i, (reg, make, model, cap) in enumerate(TRUCKS)
     ]
@@ -320,4 +336,7 @@ def load_sample_data(db: Session, today: date | None = None, seed: int = 2026) -
         )
     )
     db.commit()
+    from .services.simulation import simulate_positions  # local import avoids a cycle
+
+    simulate_positions(db, now)
     return counts

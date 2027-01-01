@@ -11,8 +11,11 @@ from .models import (
     DelayCause,
     DispatchStatus,
     DocumentType,
+    FuelType,
     ScheduleStatus,
     TruckStatus,
+    VehicleCategory,
+    VehicleCondition,
 )
 
 MAX_BOOKING = timedelta(hours=12)
@@ -68,7 +71,7 @@ class DriverOut(BaseModel):
     id: int
     full_name: str
     phone: str | None
-    licence_number: str
+    licence_number: str | None
     licence_expiry: date | None
     is_active: bool
     truck_id: int | None = None
@@ -82,6 +85,11 @@ class TruckIn(BaseModel):
     model: str | None = Field(default=None, max_length=60)
     capacity_tonnes: Decimal = Field(gt=0, le=100, decimal_places=2)
     driver_id: int | None = None
+    category: VehicleCategory | None = None
+    year: int | None = Field(default=None, ge=1950, le=2100)
+    fuel_type: FuelType | None = None
+    odometer_km: Decimal | None = Field(default=None, ge=0, le=9_999_999, decimal_places=1)
+    condition: VehicleCondition | None = None
 
     @field_validator("registration", mode="before")
     @classmethod
@@ -104,6 +112,11 @@ class TruckUpdate(BaseModel):
     model: str | None = Field(default=None, max_length=60)
     capacity_tonnes: Decimal | None = Field(default=None, gt=0, le=100, decimal_places=2)
     driver_id: int | None = None
+    category: VehicleCategory | None = None
+    year: int | None = Field(default=None, ge=1950, le=2100)
+    fuel_type: FuelType | None = None
+    odometer_km: Decimal | None = Field(default=None, ge=0, le=9_999_999, decimal_places=1)
+    condition: VehicleCondition | None = None
     assignment_note: str | None = Field(default=None, max_length=255)
     status: Literal["available", "maintenance", "out_of_service"] | None = None
 
@@ -122,6 +135,11 @@ class TruckOut(BaseModel):
     make: str | None
     model: str | None
     capacity_tonnes: float
+    category: VehicleCategory | None
+    year: int | None
+    fuel_type: FuelType | None
+    odometer_km: float | None
+    condition: VehicleCondition | None
     status: TruckStatus
     driver: Ref | None
     last_route: str | None

@@ -82,6 +82,9 @@ export function TruckDetailPanel({
         <p className="mb-2 text-sm font-semibold text-ink">Active alerts</p>
         <AlertList query={`truck_id=${t.id}`} limit={3} compact emptyTitle="No alerts for this truck" version={version} />
       </div>
+      <Link to={`/fleet/${t.id}`} className="mt-3 text-sm font-semibold text-primary hover:underline">
+        Open vehicle profile →
+      </Link>
       <Link to={`/compliance?truck=${t.id}`} className="mt-3 text-sm font-semibold text-primary hover:underline">
         View compliance documents →
       </Link>

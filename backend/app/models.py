@@ -18,6 +18,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -85,6 +86,36 @@ class TruckStatus(enum.StrEnum):
     IN_TRANSIT = "in_transit"
     MAINTENANCE = "maintenance"
     OUT_OF_SERVICE = "out_of_service"
+
+
+class VehicleCategory(enum.StrEnum):
+    RIGID = "rigid"
+    TRACTOR_UNIT = "tractor_unit"
+    TANKER = "tanker"
+    FLATBED = "flatbed"
+    VAN = "van"
+    PICKUP = "pickup"
+    OTHER = "other"
+
+
+class FuelType(enum.StrEnum):
+    DIESEL = "diesel"
+    PETROL = "petrol"
+    HYBRID = "hybrid"
+    ELECTRIC = "electric"
+    CNG = "cng"
+
+
+class VehicleCondition(enum.StrEnum):
+    GOOD = "good"
+    FAIR = "fair"
+    POOR = "poor"
+
+
+class PositionSource(enum.StrEnum):
+    GPS = "gps"  # reported by a registered tracking device
+    MANUAL = "manual"  # entered by a member of staff
+    SIMULATED = "simulated"  # demonstration data, never a real location
 
 
 class ScheduleStatus(enum.StrEnum):
@@ -221,6 +252,8 @@ class Truck(TimestampMixin, Base):
     __tablename__ = "trucks"
     __table_args__ = (
         CheckConstraint("capacity_tonnes > 0", name="capacity_positive"),
+        CheckConstraint("year IS NULL OR year BETWEEN 1950 AND 2100", name="year_range"),
+        CheckConstraint("odometer_km IS NULL OR odometer_km >= 0", name="odometer_non_negative"),
         # A driver can be assigned to at most one truck at a time.
         Index(
             "uq_trucks_driver_id",
@@ -240,7 +273,75 @@ class Truck(TimestampMixin, Base):
     )
     driver_id: Mapped[int | None] = mapped_column(ForeignKey("drivers.id", ondelete="SET NULL"))
 
+    category: Mapped[VehicleCategory | None] = mapped_column(
+        _enum(VehicleCategory, "vehicle_category")
+    )
+    year: Mapped[int | None] = mapped_column(Integer)
+    fuel_type: Mapped[FuelType | None] = mapped_column(_enum(FuelType, "fuel_type"))
+    odometer_km: Mapped[Decimal | None] = mapped_column(Numeric(10, 1))
+    condition: Mapped[VehicleCondition | None] = mapped_column(
+        _enum(VehicleCondition, "vehicle_condition")
+    )
+
     driver: Mapped[Driver | None] = relationship(back_populates="truck")
+
+
+class Site(TimestampMixin, Base):
+    """Map coordinates for a place named as a route origin or destination."""
+
+    __tablename__ = "sites"
+    __table_args__ = (
+        CheckConstraint("latitude BETWEEN -90 AND 90", name="latitude_range"),
+        CheckConstraint("longitude BETWEEN -180 AND 180", name="longitude_range"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+
+
+class TrackingDevice(TimestampMixin, Base):
+    """A GPS unit or telematics feed allowed to report one truck's position. Only a hash of
+    its key is stored."""
+
+    __tablename__ = "tracking_devices"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    truck_id: Mapped[int] = mapped_column(ForeignKey("trucks.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    truck: Mapped[Truck] = relationship()
+
+
+class VehiclePosition(Base):
+    __tablename__ = "vehicle_positions"
+    __table_args__ = (
+        UniqueConstraint("truck_id", "recorded_at", "source", name="uq_vehicle_positions_fix"),
+        CheckConstraint("latitude BETWEEN -90 AND 90", name="latitude_range"),
+        CheckConstraint("longitude BETWEEN -180 AND 180", name="longitude_range"),
+        CheckConstraint("speed_kmh IS NULL OR speed_kmh BETWEEN 0 AND 250", name="speed_range"),
+        CheckConstraint(
+            "heading IS NULL OR (heading >= 0 AND heading < 360)", name="heading_range"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    truck_id: Mapped[int] = mapped_column(ForeignKey("trucks.id", ondelete="CASCADE"))
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+    speed_kmh: Mapped[float | None] = mapped_column(Float)
+    heading: Mapped[float | None] = mapped_column(Float)
+    source: Mapped[PositionSource] = mapped_column(_enum(PositionSource, "position_source"))
+    device_id: Mapped[int | None] = mapped_column(
+        ForeignKey("tracking_devices.id", ondelete="SET NULL")
+    )
+    recorded_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    note: Mapped[str | None] = mapped_column(String(255))
 
 
 class DriverAssignment(Base):
