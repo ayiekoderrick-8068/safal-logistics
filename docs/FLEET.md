@@ -42,20 +42,25 @@ Timestamps need a time zone and cannot be in the future. Resending a batch is sa
 proxy, decide how long to keep positions (nothing is deleted today), and write an adapter
 if your tracker cannot send this format.
 
-## Basemap
+## Basemap and place search
 
-Without configuration the map draws country outlines bundled with the app and makes no
-external requests. It has no streets. Set one of these in `frontend/.env.local`, then
-restart or rebuild:
+By default the map shows streets and places from [OpenFreeMap](https://openfreemap.org)
+(free, no key) and searches places with [Photon](https://photon.komoot.io), both built on
+OpenStreetMap data. Click a named place to see what it is. Photon's public server is a shared
+fair-use service; host your own for heavy use. The browser sends the map area being viewed
+and search text to these services. If the street map cannot be loaded, country outlines are shown.
 
+Settings for `frontend/.env.local` (restart or rebuild afterwards):
+
+* `VITE_MAP_STYLE_URL` another vector style, or `none` for outlines only.
+* `VITE_MAP_SEARCH_URL` your own Photon server, or `none` to turn search off.
 * `VITE_MAP_PMTILES_URL=/maps/kenya.pmtiles` for offline street maps: a Protomaps-schema
   extract served from `frontend/public/maps/` (ignored by git). Extracts can be cut with the
-  [`pmtiles` CLI](https://docs.protomaps.com/pmtiles/cli). **This option has not yet been
-  tested with a real extract.**
+  [`pmtiles` CLI](https://docs.protomaps.com/pmtiles/cli). **Not yet tested with a real extract.**
 * `VITE_MAP_TILE_URL=https://.../{z}/{x}/{y}.png` for an online raster provider. Check the
   provider's usage terms. The public OpenStreetMap servers do not allow bulk or offline use.
 
-Set `VITE_MAP_ATTRIBUTION` to whatever your provider requires.
+Set `VITE_MAP_ATTRIBUTION` to whatever your PMTiles or raster provider requires.
 
 ## Upgrading an existing database
 

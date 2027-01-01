@@ -4,8 +4,10 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { Protocol } from 'pmtiles'
 import { useEffect, useRef, useState } from 'react'
-import { basemapKind, basemapStyle } from './basemap'
+import { basemapKind, basemapStyle, outlineStyle } from './basemap'
 import { clusterPoints } from './cluster'
+import { placeCard } from './places'
+import { PlaceSearch } from './PlaceSearch'
 import { SOURCE_LABEL, statusInfo, type MapVehicle, type Position, type Site } from './types'
 
 maplibregl.setWorkerUrl(workerUrl)
@@ -62,6 +64,7 @@ export function FleetMap({
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<maplibregl.Map | null>(null)
   const [failed, setFailed] = useState(false)
+  const [offline, setOffline] = useState(false)
 
   useEffect(() => {
     let instance: maplibregl.Map
@@ -79,7 +82,32 @@ export function FleetMap({
     }
     instance.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
     instance.addControl(new maplibregl.ScaleControl(), 'bottom-left')
-    instance.on('load', () => {
+    let styled = false
+    instance.once('styledata', () => {
+      styled = true
+    })
+    // The online style could not be fetched: fall back to the bundled outlines.
+    instance.on('error', () => {
+      if (styled || basemapKind !== 'streets') return
+      styled = true
+      setOffline(true)
+      instance.setStyle(outlineStyle())
+    })
+    // Named places drawn by the street map can be clicked for their details.
+    instance.on('click', (e) => {
+      // Clicks on vehicle markers and popups are not clicks on the map.
+      if (e.originalEvent.target !== instance.getCanvas()) return
+      const hit = instance
+        .queryRenderedFeatures(e.point)
+        .find((f) => f.sourceLayer === 'poi' && f.properties.name)
+      if (!hit) return
+      const { name, subclass, class: kind } = hit.properties
+      new maplibregl.Popup({ closeButton: true })
+        .setLngLat(e.lngLat)
+        .setDOMContent(placeCard({ name: String(name), kind: String(subclass ?? kind ?? ''), address: '', longitude: e.lngLat.lng, latitude: e.lngLat.lat }))
+        .addTo(instance)
+    })
+    instance.once('load', () => {
       instance.addSource('trail', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
       instance.addLayer({ id: 'trail', type: 'line', source: 'trail', paint: { 'line-color': '#0e6481', 'line-width': 3, 'line-dasharray': [2, 1] } })
       setMap(instance)
@@ -162,5 +190,15 @@ export function FleetMap({
       </div>
     )
   }
-  return <div ref={container} className="h-full w-full" role="region" aria-label="Fleet map" />
+  return (
+    <div className="relative h-full w-full">
+      <div ref={container} className="h-full w-full" role="region" aria-label="Fleet map" />
+      {map && <PlaceSearch map={map} />}
+      {offline && (
+        <p role="status" className="absolute bottom-8 left-2 rounded-lg bg-white/95 px-3 py-1.5 text-xs text-ink shadow">
+          Street map unavailable. Showing country outlines.
+        </p>
+      )}
+    </div>
+  )
 }

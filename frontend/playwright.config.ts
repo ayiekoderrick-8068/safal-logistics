@@ -43,7 +43,8 @@ export default defineConfig({
     {
       command: 'npm run build && npx vite preview --strictPort',
       url: `http://localhost:${WEB_PORT}`,
-      env: { LOGITRACK_API_URL: `http://127.0.0.1:${API_PORT}` },
+      // No online map tiles in tests.
+      env: { LOGITRACK_API_URL: `http://127.0.0.1:${API_PORT}`, VITE_MAP_STYLE_URL: 'none' },
       reuseExistingServer: false,
       timeout: 120_000,
     },
