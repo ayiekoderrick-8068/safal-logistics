@@ -29,6 +29,7 @@ from .models import (
     DriverAssignment,
     DriverIncident,
     DriverIncidentType,
+    FuelRecord,
     FuelType,
     IncidentSeverity,
     IncidentStatus,
@@ -44,6 +45,8 @@ from .models import (
     VehicleCategory,
     VehicleCondition,
     VehiclePosition,
+    VehicleServicePlan,
+    VehicleServiceRecord,
 )
 from .services.app_settings import SAMPLE_DATA_KEY, delete_setting, is_sample_data, set_setting
 
@@ -132,6 +135,53 @@ def _sample_orders(db: Session, routes: list[Route], now: datetime) -> None:
         )
 
 
+def _sample_care(db: Session, trucks: list[Truck], today, now: datetime, rng) -> None:
+    """Service plans in a mix of states, past services and fuel fills ending at each odometer."""
+    for n, truck in enumerate(trucks):
+        odometer = truck.odometer_km or Decimal(50_000)
+        truck.odometer_km = odometer
+        since_km = (10_400, 9_500, 4_000, 2_500)[n % 4]
+        plan = VehicleServicePlan(
+            truck=truck,
+            title="Engine oil and filters",
+            interval_km=10_000,
+            interval_days=180,
+            last_done_km=odometer - since_km,
+            last_done_on=today - timedelta(days=60),
+        )
+        db.add_all(
+            [
+                plan,
+                VehicleServiceRecord(
+                    truck=truck,
+                    performed_on=plan.last_done_on,
+                    odometer_km=plan.last_done_km,
+                    description="Sample service: oil and filters",
+                    vendor="Sample Garage",
+                    cost=Decimal(rng.randint(12, 28) * 1000),
+                ),
+            ]
+        )
+        usual = 2.6 + (n % 3) * 0.3
+        reading = float(odometer) - 7 * 600
+        for fill in range(8):
+            distance = 600 if fill else 0
+            reading += distance
+            economy = usual * (0.6 if n == 1 and fill == 7 else rng.uniform(0.95, 1.05))
+            litres = round(distance / economy, 2) if fill else 180.0
+            db.add(
+                FuelRecord(
+                    truck=truck,
+                    driver_id=truck.driver_id,
+                    filled_at=now - timedelta(days=(7 - fill) * 6, hours=n),
+                    litres=Decimal(str(litres)),
+                    total_cost=Decimal(str(round(litres * 180, 2))),
+                    odometer_km=Decimal(str(round(reading, 1))),
+                    station="Sample Fuel Station",
+                )
+            )
+
+
 def clear_sample_data(db: Session) -> None:
     if not is_sample_data(db):
         raise RuntimeError("Refusing to clear: the database is not marked as sample data.")
@@ -151,6 +201,9 @@ def clear_sample_data(db: Session) -> None:
         DelayIncident,
         DeliveryOrder,
         DriverIncident,
+        FuelRecord,
+        VehicleServiceRecord,
+        VehicleServicePlan,
         Dispatch,
         LoadingSchedule,
         ComplianceDocument,
@@ -341,6 +394,7 @@ def load_sample_data(db: Session, today: date | None = None, seed: int = 2026) -
 
     trucks[-1].status = TruckStatus.MAINTENANCE
     _sample_orders(db, routes, now)
+    _sample_care(db, trucks, today, now, rng)
     db.add_all(
         DriverIncident(
             driver=drivers[i],

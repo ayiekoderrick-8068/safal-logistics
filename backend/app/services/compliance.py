@@ -164,7 +164,16 @@ def evaluate_trucks(db: Session, trucks: list[Truck], today: date) -> dict[int, 
 
 def dispatch_blockers(db: Session, truck: Truck, today: date) -> list[str]:
     """Server-side gate used at the moment of dispatch."""
-    return evaluate_trucks(db, [truck], today)[truck.id].blockers + driver_blockers(truck, today)
+    blockers = evaluate_trucks(db, [truck], today)[truck.id].blockers
+    return blockers + maintenance_blockers(truck) + driver_blockers(truck, today)
+
+
+def maintenance_blockers(truck: Truck) -> list[str]:
+    """A vehicle held by the maintenance team (breakdown or repair) cannot leave."""
+    equipment = truck.equipment
+    if equipment is None or equipment.status.value == "operational":
+        return []
+    return [f"{truck.registration} is {equipment.status.value.replace('_', ' ')} in maintenance."]
 
 
 def driver_blockers(truck: Truck, today: date) -> list[str]:

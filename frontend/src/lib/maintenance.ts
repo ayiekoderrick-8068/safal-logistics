@@ -10,7 +10,7 @@ import type { MaintenanceRole } from './types'
 
 export type EquipmentCategory =
   | 'conveyor' | 'motor' | 'compressor' | 'hydraulic_system' | 'pump' | 'production_machine'
-  | 'generator' | 'electrical' | 'other'
+  | 'generator' | 'electrical' | 'vehicle' | 'other'
 export type EquipmentStatus = 'operational' | 'under_maintenance' | 'out_of_service'
 export type ServiceState = 'overdue' | 'due_soon' | 'scheduled' | 'not_scheduled'
 
@@ -23,6 +23,7 @@ export const CATEGORY_LABELS: Record<EquipmentCategory, string> = {
   production_machine: 'Production machine',
   generator: 'Generator',
   electrical: 'Electrical',
+  vehicle: 'Vehicle',
   other: 'Other',
 }
 export const EQUIPMENT_STATUS_LABELS: Record<EquipmentStatus, string> = {

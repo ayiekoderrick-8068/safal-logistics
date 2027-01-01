@@ -20,7 +20,8 @@ import type { AlertSummary, OpsAlert, Page } from '../../lib/types'
 
 const PAGE_SIZE = 15
 const TYPES = ['document_missing', 'document_expired', 'document_expiring', 'inspection_due', 'maintenance_required',
-  'loading_over_target', 'missed_dispatch', 'delivery_overdue', 'incident_unresolved']
+  'loading_over_target', 'missed_dispatch', 'delivery_overdue', 'incident_unresolved',
+  'service_due', 'service_overdue', 'vehicle_fault', 'fuel_anomaly']
 
 function ResolveModal({ alert, onClose, onSaved }: { alert: OpsAlert; onClose: () => void; onSaved: () => void }) {
   const [note, setNote] = useState('')

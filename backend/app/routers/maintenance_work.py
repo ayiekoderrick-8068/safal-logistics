@@ -719,32 +719,8 @@ def list_breakdowns(
     return Page(items=[_bd_out(db, b) for b in rows], total=total, limit=limit, offset=offset)
 
 
-@router.post("/breakdowns", response_model=BreakdownOut, status_code=status.HTTP_201_CREATED)
-def log_breakdown(body: BreakdownIn, request: Request, db: DB, user: Logger) -> BreakdownOut:
-    eq = _active_equipment(db, body.equipment_id)
-    started = _not_future(body.started_at, "failure time")
-    if eq.installed_on and started.date() < eq.installed_on:
-        raise invalid("The failure time cannot be before the equipment was installed.")
-    open_bd = db.scalar(
-        select(Breakdown).where(Breakdown.equipment_id == eq.id, Breakdown.restored_at.is_(None))
-    )
-    if open_bd:
-        raise conflict(
-            f"{eq.code} already has an open breakdown ({open_bd.number}). Update or restore it "
-            "instead of logging the same failure twice."
-        )
-    last_restored = db.scalar(
-        select(func.max(Breakdown.restored_at)).where(Breakdown.equipment_id == eq.id)
-    )
-    if last_restored and started < last_restored:
-        raise invalid(
-            "The failure time overlaps the previous breakdown of this equipment, which was "
-            f"restored at {last_restored:%d %b %Y %H:%M} UTC."
-        )
-    if body.create_work_order and not _can(user, P.CREATE_WORK_ORDERS):
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN, "You do not have permission to raise work orders."
-        )
+def open_breakdown(db: Session, eq: Equipment, body, started: datetime, user: User) -> Breakdown:  # noqa: ANN001
+    """Record a failure: history, equipment status and (optionally) the repair work order."""
     bd = Breakdown(
         number=next_number(db, "BD", "breakdown_number_seq"),
         equipment_id=eq.id,
@@ -782,6 +758,36 @@ def log_breakdown(body: BreakdownIn, request: Request, db: DB, user: Logger) -> 
             actor=user,
             breakdown=bd,
         )
+    return bd
+
+
+@router.post("/breakdowns", response_model=BreakdownOut, status_code=status.HTTP_201_CREATED)
+def log_breakdown(body: BreakdownIn, request: Request, db: DB, user: Logger) -> BreakdownOut:
+    eq = _active_equipment(db, body.equipment_id)
+    started = _not_future(body.started_at, "failure time")
+    if eq.installed_on and started.date() < eq.installed_on:
+        raise invalid("The failure time cannot be before the equipment was installed.")
+    open_bd = db.scalar(
+        select(Breakdown).where(Breakdown.equipment_id == eq.id, Breakdown.restored_at.is_(None))
+    )
+    if open_bd:
+        raise conflict(
+            f"{eq.code} already has an open breakdown ({open_bd.number}). Update or restore it "
+            "instead of logging the same failure twice."
+        )
+    last_restored = db.scalar(
+        select(func.max(Breakdown.restored_at)).where(Breakdown.equipment_id == eq.id)
+    )
+    if last_restored and started < last_restored:
+        raise invalid(
+            "The failure time overlaps the previous breakdown of this equipment, which was "
+            f"restored at {last_restored:%d %b %Y %H:%M} UTC."
+        )
+    if body.create_work_order and not _can(user, P.CREATE_WORK_ORDERS):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "You do not have permission to raise work orders."
+        )
+    bd = open_breakdown(db, eq, body, started, user)
     record_event(
         db,
         action="breakdown.logged",

@@ -33,6 +33,8 @@ const DriverProfilePage = lazy(() =>
 const DeliveryMonitorPage = lazy(() =>
   import('./pages/orders/DeliveryMonitorPage').then((m) => ({ default: m.DeliveryMonitorPage })),
 )
+const VehicleCarePage = lazy(() => import('./pages/care/VehicleCarePage').then((m) => ({ default: m.VehicleCarePage })))
+const FuelPage = lazy(() => import('./pages/care/FuelPage').then((m) => ({ default: m.FuelPage })))
 const LoadingBaysPage = lazy(() =>
   import('./pages/loading/LoadingBaysPage').then((m) => ({ default: m.LoadingBaysPage })),
 )
@@ -135,6 +137,8 @@ export function AppRoutes() {
         <Route path="drivers" element={<Lazy><DriversPage /></Lazy>} />
         <Route path="drivers/:driverId" element={<Lazy><DriverProfilePage /></Lazy>} />
         <Route path="deliveries" element={<Lazy><DeliveryMonitorPage /></Lazy>} />
+        <Route path="vehicle-maintenance" element={<Lazy><VehicleCarePage /></Lazy>} />
+        <Route path="fuel" element={<Lazy><FuelPage /></Lazy>} />
         <Route path="loading-bays" element={<Lazy><LoadingBaysPage /></Lazy>} />
         <Route path="dispatch" element={<Lazy><DispatchPage /></Lazy>} />
         <Route path="compliance" element={<Lazy><ComplianceRecordsPage /></Lazy>} />

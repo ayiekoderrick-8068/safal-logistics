@@ -20,6 +20,7 @@ from ..models import (
     Site,
     TrackingDevice,
     Truck,
+    TruckStatus,
     User,
     VehiclePosition,
 )
@@ -37,6 +38,7 @@ from ..schemas_tracking import (
     TripOut,
 )
 from ..services.app_settings import is_sample_data
+from ..services.compliance import maintenance_blockers
 from ..services.operations import commit, conflict, not_found, not_in_future, utcnow
 from ..services.tracking import (
     STALE_AFTER,
@@ -78,6 +80,8 @@ def command_centre(db: DB, _: Reader) -> CommandCentre:
     for t in trucks:
         p, d = positions.get(t.id), trips.get(t.id)
         shown = map_status(t.status, p, now)
+        if shown == TruckStatus.AVAILABLE.value and maintenance_blockers(t):
+            shown = TruckStatus.MAINTENANCE.value
         counts[shown] = counts.get(shown, 0) + 1
         vehicles.append(
             MapVehicle(

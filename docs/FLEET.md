@@ -105,3 +105,23 @@ Loading Bays page have no order and are only counted on the board.
   expected arrival after the deadline, overdue with the deadline close, not enough travel
   time left, or unassigned within 24 hours of the deadline.
 - No messages are sent to drivers or customers; that needs an SMS or email provider.
+
+## Vehicle maintenance
+
+- A truck joins the maintenance register (as `VEH-<registration>`) when its first fault is
+  reported. The fault becomes a breakdown and repair work order in Maintenance Operations,
+  where technicians work it, issue parts and restore the vehicle.
+- While maintenance holds the vehicle it cannot be assigned or dispatched.
+- Service plans are due by distance, time, or whichever comes first. "Due soon" is within
+  14 days, or within 500 km or 10% of the interval. Distance uses the truck's odometer,
+  which updates from deliveries, services and fuel records.
+- Cost is recorded service costs plus the cost of spare parts issued to the truck's work
+  orders. Downtime, MTBF and MTTR use the Maintenance Operations definitions.
+- These are fixed rules on recorded data. The system does not predict failures.
+
+## Fuel
+
+- Consumption is measured between full-tank fills, including any part fills in between.
+- A result at least 25% below the truck's median (after three measurements) is marked
+  unusual. It is a prompt to check, not proof of misuse.
+- Fills are entered by hand; no fuel card or tank sensor is connected.

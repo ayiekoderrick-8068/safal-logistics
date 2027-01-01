@@ -35,6 +35,7 @@ class EquipmentCategory(enum.StrEnum):
     PRODUCTION_MACHINE = "production_machine"
     GENERATOR = "generator"
     ELECTRICAL = "electrical"
+    VEHICLE = "vehicle"
     OTHER = "other"
 
 

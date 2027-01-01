@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { useAuth } from '../../auth/context'
 import { Card, CardHeader } from '../../components/ui/Card'
+import { VehicleCareCard } from '../care/VehicleCareCard'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States'
 import { StatusBadge } from '../../components/ui/StatusBadge'
@@ -80,6 +81,7 @@ export function VehicleProfilePage() {
 
         {canViewHistory && (
           <>
+            <VehicleCareCard truckId={t.id} />
             <Card>
               <CardHeader title="Driver assignments" />
               <DriverHistory truckId={t.id} version={0} />

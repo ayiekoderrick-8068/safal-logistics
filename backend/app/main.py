@@ -16,6 +16,7 @@ from .routers import (
     dispatch,
     drivers,
     fleet,
+    fuel,
     incidents,
     loading,
     maintenance,
@@ -31,6 +32,7 @@ from .routers import (
     tracking,
     trips,
     users,
+    vehicle_care,
 )
 
 # Each session is bound to one workspace; these guards make the API refuse the other one.
@@ -73,6 +75,8 @@ def create_app() -> FastAPI:
         trips,
         drivers,
         deliveries,
+        vehicle_care,
+        fuel,
         compliance,
         incidents,
         alerts,

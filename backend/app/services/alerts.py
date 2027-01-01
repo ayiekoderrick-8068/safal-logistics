@@ -14,7 +14,7 @@ Refresh runs on read (throttled by LOGITRACK_ALERT_REFRESH_SECONDS) and via
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session, joinedload
@@ -34,9 +34,17 @@ from ..models import (
     ScheduleStatus,
     Truck,
     TruckStatus,
+    VehicleServicePlan,
 )
 from .app_settings import get_setting, set_setting, turnaround_target_minutes
 from .compliance import DOC_LABELS, evaluate_trucks
+from .vehicle_care import (
+    FUEL_ALERT_WINDOW,
+    fuel_truck_ids,
+    intervals_for,
+    open_faults,
+    service_due,
+)
 
 REFRESHED_AT_KEY = "alerts_refreshed_at"
 SUPPRESS_AFTER_MANUAL_RESOLVE = timedelta(hours=24)
@@ -229,6 +237,56 @@ def collect_candidates(db: Session, now: datetime) -> list[Candidate]:
                 incident_id=i.id,
             )
         )
+    out.extend(_care_candidates(db, now, today))
+    return out
+
+
+def _care_candidates(db: Session, now: datetime, today: date) -> list[Candidate]:
+    out = []
+    for plan in db.scalars(
+        select(VehicleServicePlan)
+        .options(joinedload(VehicleServicePlan.truck))
+        .where(VehicleServicePlan.is_active)
+    ):
+        due = service_due(plan, today)
+        if due.state not in ("overdue", "due_soon"):
+            continue
+        overdue = due.state == "overdue"
+        kind = AlertType.SERVICE_OVERDUE if overdue else AlertType.SERVICE_DUE
+        out.append(
+            Candidate(
+                f"{kind.value}:{plan.id}",
+                kind,
+                AlertSeverity.CRITICAL if overdue else AlertSeverity.WARNING,
+                f"{plan.truck.registration} – service {'overdue' if overdue else 'due soon'}",
+                f"{plan.title}: {due.describe()}.",
+                truck_id=plan.truck_id,
+            )
+        )
+    for truck, bd in open_faults(db):
+        out.append(
+            Candidate(
+                f"vehicle_fault:{bd.id}",
+                AlertType.VEHICLE_FAULT,
+                AlertSeverity.CRITICAL if bd.equipment_down else AlertSeverity.WARNING,
+                f"{truck.registration} – reported fault",
+                f"{bd.number}: {bd.description[:400]}",
+                truck_id=truck.id,
+            )
+        )
+    for truck in db.scalars(select(Truck).where(Truck.id.in_(fuel_truck_ids(db)))):
+        for i in intervals_for(db, truck.id):
+            if i.unusual and now - i.record.filled_at <= FUEL_ALERT_WINDOW:
+                out.append(
+                    Candidate(
+                        f"fuel_anomaly:{i.record.id}",
+                        AlertType.FUEL_ANOMALY,
+                        AlertSeverity.WARNING,
+                        f"{truck.registration} – unusual fuel consumption",
+                        f"{i.km_per_litre:g} km/l against a usual {i.usual:g} km/l.",
+                        truck_id=truck.id,
+                    )
+                )
     return out
 
 
@@ -325,4 +383,8 @@ def link_for(alert: Alert) -> str:
         return "/loading-bays"
     if t == AlertType.DELIVERY_OVERDUE:
         return "/dispatch"
+    if t in (AlertType.SERVICE_DUE, AlertType.SERVICE_OVERDUE, AlertType.VEHICLE_FAULT):
+        return f"/vehicle-maintenance?truck={alert.truck_id}"
+    if t == AlertType.FUEL_ANOMALY:
+        return f"/fuel?truck={alert.truck_id}"
     return "/delays"

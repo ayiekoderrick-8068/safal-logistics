@@ -209,6 +209,10 @@ class AlertType(enum.StrEnum):
     MISSED_DISPATCH = "missed_dispatch"
     DELIVERY_OVERDUE = "delivery_overdue"
     INCIDENT_UNRESOLVED = "incident_unresolved"
+    SERVICE_DUE = "service_due"
+    SERVICE_OVERDUE = "service_overdue"
+    VEHICLE_FAULT = "vehicle_fault"
+    FUEL_ANOMALY = "fuel_anomaly"
 
 
 class TimestampMixin:
@@ -319,6 +323,11 @@ class Truck(TimestampMixin, Base):
         _enum(VehicleCondition, "vehicle_condition")
     )
 
+    # The same vehicle in the maintenance register (faults, work orders, downtime).
+    equipment_id: Mapped[int | None] = mapped_column(
+        ForeignKey("equipment.id", ondelete="SET NULL"), unique=True
+    )
+    equipment = relationship("Equipment")
     driver: Mapped[Driver | None] = relationship(back_populates="truck")
 
 
@@ -596,6 +605,77 @@ class TripNote(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     author: Mapped[User | None] = relationship()
+
+
+class VehicleServicePlan(TimestampMixin, Base):
+    """Recurring service due by distance, time, or whichever comes first."""
+
+    __tablename__ = "vehicle_service_plans"
+    __table_args__ = (
+        CheckConstraint(
+            "interval_km IS NOT NULL OR interval_days IS NOT NULL", name="has_interval"
+        ),
+        CheckConstraint("interval_km IS NULL OR last_done_km IS NOT NULL", name="km_has_baseline"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    truck_id: Mapped[int] = mapped_column(ForeignKey("trucks.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    interval_km: Mapped[int | None]
+    interval_days: Mapped[int | None]
+    last_done_on: Mapped[date] = mapped_column(Date)
+    last_done_km: Mapped[Decimal | None] = mapped_column(Numeric(10, 1))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+
+    truck: Mapped[Truck] = relationship()
+
+
+class VehicleServiceRecord(Base):
+    """A service or repair that was carried out, with what it cost."""
+
+    __tablename__ = "vehicle_service_records"
+    __table_args__ = (CheckConstraint("cost >= 0", name="cost_non_negative"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    truck_id: Mapped[int] = mapped_column(ForeignKey("trucks.id", ondelete="CASCADE"), index=True)
+    plan_id: Mapped[int | None] = mapped_column(
+        ForeignKey("vehicle_service_plans.id", ondelete="SET NULL")
+    )
+    performed_on: Mapped[date] = mapped_column(Date)
+    odometer_km: Mapped[Decimal | None] = mapped_column(Numeric(10, 1))
+    description: Mapped[str] = mapped_column(String(500))
+    vendor: Mapped[str | None] = mapped_column(String(120))
+    cost: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    recorded_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    truck: Mapped[Truck] = relationship()
+
+
+class FuelRecord(Base):
+    __tablename__ = "fuel_records"
+    __table_args__ = (
+        UniqueConstraint("truck_id", "filled_at", name="uq_fuel_records_truck_time"),
+        CheckConstraint("litres > 0", name="litres_positive"),
+        CheckConstraint("total_cost >= 0", name="cost_non_negative"),
+        CheckConstraint("odometer_km >= 0", name="odometer_non_negative"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    truck_id: Mapped[int] = mapped_column(ForeignKey("trucks.id", ondelete="CASCADE"))
+    driver_id: Mapped[int | None] = mapped_column(ForeignKey("drivers.id", ondelete="SET NULL"))
+    filled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    litres: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+    total_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    odometer_km: Mapped[Decimal] = mapped_column(Numeric(10, 1))
+    # Consumption is only measurable between two fills to a full tank.
+    full_tank: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    station: Mapped[str | None] = mapped_column(String(120))
+    notes: Mapped[str | None] = mapped_column(String(255))
+    recorded_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    truck: Mapped[Truck] = relationship()
 
 
 class DriverIncident(TimestampMixin, Base):

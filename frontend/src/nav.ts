@@ -3,6 +3,8 @@ import {
   BarChart3,
   ClipboardList,
   Columns3,
+  Wrench,
+  Fuel,
   UserRound,
   FileText,
   LayoutDashboard,
@@ -69,6 +71,16 @@ export const NAV: NavSection[] = [
       {
         to: '/drivers', label: 'Drivers', title: 'Drivers', icon: UserRound,
         description: 'Driver profiles, availability and delivery performance.',
+      },
+      {
+        to: '/vehicle-maintenance', label: 'Vehicle Maintenance', title: 'Vehicle Maintenance', icon: Wrench,
+        description: 'Service schedules, faults, downtime and cost.',
+        roles: ['admin', 'operations', 'fleet_manager', 'compliance'],
+      },
+      {
+        to: '/fuel', label: 'Fuel', title: 'Fuel Monitoring', icon: Fuel,
+        description: 'Fuel purchases and consumption.',
+        roles: ['admin', 'operations', 'fleet_manager', 'compliance'],
       },
       {
         to: '/loading-bays', label: 'Loading Bays', title: 'Loading Bays & Scheduling', icon: Warehouse,
