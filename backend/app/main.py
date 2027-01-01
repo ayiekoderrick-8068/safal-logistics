@@ -12,8 +12,12 @@ from .routers import (
     auth,
     compliance,
     dashboard,
+    deliveries,
     dispatch,
+    drivers,
     fleet,
+    fleet_analytics,
+    fuel,
     incidents,
     loading,
     maintenance,
@@ -22,9 +26,15 @@ from .routers import (
     maintenance_parts,
     maintenance_pm,
     maintenance_work,
+    notifications,
+    orders,
     reports,
     system,
+    telematics,
+    tracking,
+    trips,
     users,
+    vehicle_care,
 )
 
 # Each session is bound to one workspace; these guards make the API refuse the other one.
@@ -55,17 +65,28 @@ def create_app() -> FastAPI:
     app.include_router(system.router)
     app.include_router(auth.router)
     app.include_router(users.router)
+    # Device ingestion authenticates with a per-device key, not a user session.
+    app.include_router(telematics.router)
     # Logistics Operations
     for module in (
         dashboard,
         fleet,
         loading,
         dispatch,
+        orders,
+        trips,
+        drivers,
+        deliveries,
+        notifications,
+        fleet_analytics,
+        vehicle_care,
+        fuel,
         compliance,
         incidents,
         alerts,
         analytics,
         reports,
+        tracking,
     ):
         app.include_router(module.router, dependencies=LOGISTICS)
     # Maintenance Operations

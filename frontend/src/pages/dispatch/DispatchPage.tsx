@@ -1,6 +1,6 @@
 import { CalendarDays, CircleCheck, Clock, MapPin, Plus, Timer, TriangleAlert, Truck } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useAuth } from '../../auth/context'
 import { AlertList } from '../../components/alerts/AlertList'
@@ -206,7 +206,7 @@ export function DispatchPage() {
                   <tbody>
                     {list.data.items.map((d) => (
                       <tr key={d.id} className="border-b border-line last:border-0">
-                        <td className="px-3 py-2.5 text-ink-muted">{d.load_ref}</td>
+                        <td className="px-3 py-2.5"><Link to={`/trips/${d.id}`} className="font-semibold text-primary hover:underline">{d.load_ref}</Link></td>
                         <td className="px-3 py-2.5">
                           <span className="block font-semibold text-ink">{d.truck.label}</span>
                           <span className="block text-xs text-ink-muted">{d.driver_name ?? 'No driver'}</span>

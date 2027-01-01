@@ -11,8 +11,12 @@ from .models import (
     DelayCause,
     DispatchStatus,
     DocumentType,
+    DriverAvailability,
+    FuelType,
     ScheduleStatus,
     TruckStatus,
+    VehicleCategory,
+    VehicleCondition,
 )
 
 MAX_BOOKING = timedelta(hours=12)
@@ -44,6 +48,10 @@ class DriverIn(BaseModel):
     phone: str | None = Field(default=None, max_length=30)
     licence_number: str = Field(min_length=3, max_length=50)
     licence_expiry: date | None = None
+    licence_class: str | None = Field(default=None, max_length=20)
+    email: str | None = Field(default=None, max_length=120, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    emergency_contact_name: str | None = Field(default=None, max_length=120)
+    emergency_contact_phone: str | None = Field(default=None, max_length=30)
 
     @field_validator("full_name", "licence_number", "phone", mode="before")
     @classmethod
@@ -68,9 +76,15 @@ class DriverOut(BaseModel):
     id: int
     full_name: str
     phone: str | None
-    licence_number: str
+    licence_number: str | None
     licence_expiry: date | None
+    licence_class: str | None = None
+    email: str | None = None
+    emergency_contact_name: str | None = None
+    emergency_contact_phone: str | None = None
     is_active: bool
+    availability: DriverAvailability = DriverAvailability.AVAILABLE
+    on_trip: bool = False
     truck_id: int | None = None
     truck_registration: str | None = None
 
@@ -82,6 +96,11 @@ class TruckIn(BaseModel):
     model: str | None = Field(default=None, max_length=60)
     capacity_tonnes: Decimal = Field(gt=0, le=100, decimal_places=2)
     driver_id: int | None = None
+    category: VehicleCategory | None = None
+    year: int | None = Field(default=None, ge=1950, le=2100)
+    fuel_type: FuelType | None = None
+    odometer_km: Decimal | None = Field(default=None, ge=0, le=9_999_999, decimal_places=1)
+    condition: VehicleCondition | None = None
 
     @field_validator("registration", mode="before")
     @classmethod
@@ -104,6 +123,11 @@ class TruckUpdate(BaseModel):
     model: str | None = Field(default=None, max_length=60)
     capacity_tonnes: Decimal | None = Field(default=None, gt=0, le=100, decimal_places=2)
     driver_id: int | None = None
+    category: VehicleCategory | None = None
+    year: int | None = Field(default=None, ge=1950, le=2100)
+    fuel_type: FuelType | None = None
+    odometer_km: Decimal | None = Field(default=None, ge=0, le=9_999_999, decimal_places=1)
+    condition: VehicleCondition | None = None
     assignment_note: str | None = Field(default=None, max_length=255)
     status: Literal["available", "maintenance", "out_of_service"] | None = None
 
@@ -122,6 +146,11 @@ class TruckOut(BaseModel):
     make: str | None
     model: str | None
     capacity_tonnes: float
+    category: VehicleCategory | None
+    year: int | None
+    fuel_type: FuelType | None
+    odometer_km: float | None
+    condition: VehicleCondition | None
     status: TruckStatus
     driver: Ref | None
     last_route: str | None
@@ -307,6 +336,10 @@ class DeliverIn(BaseModel):
     actual_arrival_at: AwareDatetime | None = Field(default=None, description="Defaults to now")
     delay_cause: DelayCause | None = None
     delay_notes: str | None = Field(default=None, max_length=500)
+    # Proof of delivery and closing odometer reading (all optional).
+    received_by: str | None = Field(default=None, max_length=120)
+    delivery_note: str | None = Field(default=None, max_length=500)
+    odometer_km: Decimal | None = Field(default=None, ge=0, le=9_999_999, decimal_places=1)
 
 
 class FlagDelayIn(BaseModel):

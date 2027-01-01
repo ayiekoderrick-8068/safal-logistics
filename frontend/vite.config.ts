@@ -14,7 +14,7 @@ export default defineConfig({
   // Pre-bundle deps used only by lazy routes, so the dev server doesn't re-optimise and
   // force a full page reload the first time a dashboard is opened.
   optimizeDeps: {
-    include: ['recharts', 'react-hook-form', '@hookform/resolvers/zod', 'zod', 'lucide-react', 'clsx'],
+    include: ['recharts', 'react-hook-form', '@hookform/resolvers/zod', 'zod', 'lucide-react', 'clsx', 'maplibre-gl', 'pmtiles', 'topojson-client'],
   },
   server: {
     port: 5190,

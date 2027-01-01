@@ -62,13 +62,23 @@ export type DelayCause =
   | 'traffic'
   | 'other'
 
+export type VehicleCategory = 'rigid' | 'tractor_unit' | 'tanker' | 'flatbed' | 'van' | 'pickup' | 'other'
+export type FuelType = 'diesel' | 'petrol' | 'hybrid' | 'electric' | 'cng'
+export type VehicleCondition = 'good' | 'fair' | 'poor'
+
 export interface Driver {
   id: number
   full_name: string
   phone: string | null
-  licence_number: string
+  licence_number: string | null
   licence_expiry: string | null
+  licence_class?: string | null
+  email?: string | null
+  emergency_contact_name?: string | null
+  emergency_contact_phone?: string | null
   is_active: boolean
+  availability?: 'available' | 'off_duty' | 'on_leave'
+  on_trip?: boolean
   truck_id: number | null
   truck_registration: string | null
 }
@@ -79,6 +89,11 @@ export interface Truck {
   make: string | null
   model: string | null
   capacity_tonnes: number
+  category: VehicleCategory | null
+  year: number | null
+  fuel_type: FuelType | null
+  odometer_km: number | null
+  condition: VehicleCondition | null
   status: TruckStatus
   driver: Ref | null
   last_route: string | null

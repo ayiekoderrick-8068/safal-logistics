@@ -40,6 +40,7 @@ from ..services.compliance import (
     DOC_LABELS,
     TRACKED_TYPES,
     TruckCompliance,
+    dispatch_blockers,
     document_state,
     evaluate_trucks,
     load_requirements,
@@ -306,9 +307,9 @@ def eligibility(truck_id: int, db: DB, _: Reader) -> Eligibility:
     truck = db.get(Truck, truck_id)
     if truck is None:
         raise not_found("Truck")
-    tc = evaluate_trucks(db, [truck], local_today())[truck.id]
+    reasons = dispatch_blockers(db, truck, local_today())
     return Eligibility(
-        truck=Ref(id=truck.id, label=truck.registration), eligible=tc.eligible, reasons=tc.blockers
+        truck=Ref(id=truck.id, label=truck.registration), eligible=not reasons, reasons=reasons
     )
 
 

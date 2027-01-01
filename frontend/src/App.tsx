@@ -16,6 +16,31 @@ import { WelcomePage } from './pages/WelcomePage'
 // Charting code is heavy: load module pages only when they are opened.
 const OverviewPage = lazy(() => import('./pages/overview/OverviewPage').then((m) => ({ default: m.OverviewPage })))
 const FleetPage = lazy(() => import('./pages/fleet/FleetPage').then((m) => ({ default: m.FleetPage })))
+const VehicleProfilePage = lazy(() =>
+  import('./pages/fleet/VehicleProfilePage').then((m) => ({ default: m.VehicleProfilePage })),
+)
+const CommandCentrePage = lazy(() =>
+  import('./pages/command/CommandCentrePage').then((m) => ({ default: m.CommandCentrePage })),
+)
+const DispatchBoardPage = lazy(() =>
+  import('./pages/orders/DispatchBoardPage').then((m) => ({ default: m.DispatchBoardPage })),
+)
+const TripPage = lazy(() => import('./pages/orders/TripPage').then((m) => ({ default: m.TripPage })))
+const DriversPage = lazy(() => import('./pages/drivers/DriversPage').then((m) => ({ default: m.DriversPage })))
+const DriverProfilePage = lazy(() =>
+  import('./pages/drivers/DriverProfilePage').then((m) => ({ default: m.DriverProfilePage })),
+)
+const DeliveryMonitorPage = lazy(() =>
+  import('./pages/orders/DeliveryMonitorPage').then((m) => ({ default: m.DeliveryMonitorPage })),
+)
+const VehicleCarePage = lazy(() => import('./pages/care/VehicleCarePage').then((m) => ({ default: m.VehicleCarePage })))
+const FuelPage = lazy(() => import('./pages/care/FuelPage').then((m) => ({ default: m.FuelPage })))
+const FleetAnalyticsPage = lazy(() =>
+  import('./pages/analytics/FleetAnalyticsPage').then((m) => ({ default: m.FleetAnalyticsPage })),
+)
+const NotificationsPage = lazy(() =>
+  import('./pages/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })),
+)
 const LoadingBaysPage = lazy(() =>
   import('./pages/loading/LoadingBaysPage').then((m) => ({ default: m.LoadingBaysPage })),
 )
@@ -111,6 +136,17 @@ export function AppRoutes() {
       >
         <Route index element={<Lazy><OverviewPage /></Lazy>} />
         <Route path="fleet" element={<Lazy><FleetPage /></Lazy>} />
+        <Route path="fleet/:truckId" element={<Lazy><VehicleProfilePage /></Lazy>} />
+        <Route path="fleet-map" element={<Lazy><CommandCentrePage /></Lazy>} />
+        <Route path="dispatch-board" element={<Lazy><DispatchBoardPage /></Lazy>} />
+        <Route path="trips/:dispatchId" element={<Lazy><TripPage /></Lazy>} />
+        <Route path="drivers" element={<Lazy><DriversPage /></Lazy>} />
+        <Route path="drivers/:driverId" element={<Lazy><DriverProfilePage /></Lazy>} />
+        <Route path="deliveries" element={<Lazy><DeliveryMonitorPage /></Lazy>} />
+        <Route path="vehicle-maintenance" element={<Lazy><VehicleCarePage /></Lazy>} />
+        <Route path="fuel" element={<Lazy><FuelPage /></Lazy>} />
+        <Route path="fleet-analytics" element={<Lazy><FleetAnalyticsPage /></Lazy>} />
+        <Route path="notifications" element={<Lazy><NotificationsPage /></Lazy>} />
         <Route path="loading-bays" element={<Lazy><LoadingBaysPage /></Lazy>} />
         <Route path="dispatch" element={<Lazy><DispatchPage /></Lazy>} />
         <Route path="compliance" element={<Lazy><ComplianceRecordsPage /></Lazy>} />

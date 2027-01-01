@@ -48,6 +48,9 @@ CONSTRAINT_MESSAGES = {
     "uq_drivers_licence_number": "A driver with that licence number already exists.",
     "uq_routes_origin_destination": "That route already exists.",
     "uq_loading_bays_code": "A bay with that code already exists.",
+    "ex_loading_schedules_truck_overlap": "That truck is already booked for an overlapping time.",
+    "uq_sites_name": "A site with that name already exists.",
+    "uq_tracking_devices_name": "A device with that name already exists.",
     "uq_dispatches_schedule_id": "This load has already been dispatched.",
     "ex_driver_assignments_truck_overlap": "That truck already has a driver for that period.",
     "ex_driver_assignments_driver_overlap": "That driver is already assigned to another truck.",
@@ -158,7 +161,7 @@ def dispatch_out(
         overdue = late > grace
     delay_minutes = max(0, int(late.total_seconds() // 60))
     schedule = d.schedule
-    driver = d.truck.driver
+    driver = d.driver
     return DispatchOut(
         id=d.id,
         load_ref=d.load_ref,
@@ -237,6 +240,11 @@ def trucks_out(db: Session, trucks: list[Truck]) -> list[TruckOut]:
             make=t.make,
             model=t.model,
             capacity_tonnes=float(t.capacity_tonnes),
+            category=t.category,
+            year=t.year,
+            fuel_type=t.fuel_type,
+            odometer_km=None if t.odometer_km is None else float(t.odometer_km),
+            condition=t.condition,
             status=t.status,
             driver=Ref(id=t.driver.id, label=t.driver.full_name) if t.driver else None,
             last_route=last.get(t.id, (None, None))[0],

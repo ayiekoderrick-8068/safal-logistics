@@ -30,6 +30,8 @@ type DispatchValues = z.infer<typeof dispatchSchema>
 
 interface NewDispatchProps {
   scheduleId?: number
+  /** Preselected route, e.g. the delivery order's. */
+  routeId?: number
   onClose: () => void
   onSaved: (d: Dispatch) => void
 }
@@ -52,13 +54,13 @@ export function NewDispatchModal(props: NewDispatchProps) {
   )
 }
 
-function NewDispatchForm({ scheduleId, onClose, onSaved, ready, routes }: NewDispatchProps & { ready: Schedule[]; routes: Route[] }) {
+function NewDispatchForm({ scheduleId, routeId, onClose, onSaved, ready, routes }: NewDispatchProps & { ready: Schedule[]; routes: Route[] }) {
   const [serverError, setServerError] = useState<string | null>(null)
   const [openedAt] = useState(() => toZonedInput(new Date()))
   const preselect = scheduleId && ready.some((s) => s.id === scheduleId) ? String(scheduleId) : ''
   const { register, handleSubmit, control, formState: { errors, isSubmitting } } = useForm<DispatchValues>({
     resolver: zodResolver(dispatchSchema),
-    defaultValues: { schedule_id: preselect, route_id: '', dispatched_at: openedAt },
+    defaultValues: { schedule_id: preselect, route_id: routeId ? String(routeId) : '', dispatched_at: openedAt },
   })
   const [scheduleValue, routeValue, departure] = useWatch({ control, name: ['schedule_id', 'route_id', 'dispatched_at'] })
   const schedule = ready.find((s) => String(s.id) === scheduleValue)
@@ -153,6 +155,8 @@ export function DeliverModal({
   const [value, setValue] = useState(() => toZonedInput(new Date()))
   const [cause, setCause] = useState<DelayCause | ''>(dispatch.delay_cause ?? '')
   const [notes, setNotes] = useState('')
+  const [receivedBy, setReceivedBy] = useState('')
+  const [odometer, setOdometer] = useState('')
   const [fieldErrors, setFieldErrors] = useState<{ at?: string; cause?: string }>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -175,7 +179,10 @@ export function DeliverModal({
     try {
       onSaved(await api<Dispatch>(`/dispatches/${dispatch.id}/deliver`, {
         method: 'POST',
-        body: JSON.stringify({ actual_arrival_at: arrivalIso, delay_cause: isLate && cause ? cause : null, delay_notes: notes.trim() || null }),
+        body: JSON.stringify({ actual_arrival_at: arrivalIso, delay_cause: isLate && cause ? cause : null, delay_notes: notes.trim() || null,
+          ...(receivedBy.trim() && { received_by: receivedBy.trim() }),
+          ...(odometer && { odometer_km: Number(odometer) }),
+        }),
       }))
     } catch (err) {
       setError(errorText(err, 'Could not record the delivery.'))
@@ -211,6 +218,14 @@ export function DeliverModal({
             </Field>
           </>
         )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="deliver-received" label="Received by (optional)">
+            <input id="deliver-received" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} maxLength={120} className={inputClass} />
+          </Field>
+          <Field id="deliver-odometer" label="Odometer, km (optional)">
+            <input id="deliver-odometer" type="number" min="0" step="0.1" value={odometer} onChange={(e) => setOdometer(e.target.value)} className={inputClass} />
+          </Field>
+        </div>
         <FormActions submitLabel="Confirm delivery" submitting={busy} onCancel={onClose} />
       </form>
     </Modal>

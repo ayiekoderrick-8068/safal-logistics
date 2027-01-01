@@ -21,18 +21,32 @@ from .models import (
     ComplianceDocument,
     DelayCause,
     DelayIncident,
+    DeliveryOrder,
     Dispatch,
     DispatchStatus,
     DocumentType,
     Driver,
     DriverAssignment,
+    DriverIncident,
+    DriverIncidentType,
+    FuelRecord,
+    FuelType,
+    IncidentSeverity,
     IncidentStatus,
     LoadingBay,
     LoadingSchedule,
+    OrderPriority,
     Route,
     ScheduleStatus,
+    Site,
+    TrackingDevice,
     Truck,
     TruckStatus,
+    VehicleCategory,
+    VehicleCondition,
+    VehiclePosition,
+    VehicleServicePlan,
+    VehicleServiceRecord,
 )
 from .services.app_settings import SAMPLE_DATA_KEY, delete_setting, is_sample_data, set_setting
 
@@ -49,6 +63,8 @@ DRIVERS = [
     "Collins Wanjala",
     "Dennis Cheruiyot",
     "Moses Njoroge",
+    "Faith Achieng",
+    "Grace Wambui",
 ]
 TRUCKS = [
     ("KDG 752R", "Isuzu", "FVZ", "16"),
@@ -86,6 +102,86 @@ def _has_operational_data(db: Session) -> bool:
     )
 
 
+CUSTOMERS = ["Sample Hardware Ltd", "Sample Builders", "Sample Distributors"]
+
+
+def _sample_orders(db: Session, routes: list[Route], now: datetime) -> None:
+    """Orders for today's and recent loads, plus a few still waiting for a truck."""
+    db.flush()
+    loads = db.scalars(
+        select(LoadingSchedule)
+        .where(LoadingSchedule.scheduled_start >= now - timedelta(days=2))
+        .order_by(LoadingSchedule.scheduled_start)
+    ).all()
+    rows = [(s, s.dispatch.route if s.dispatch else routes[s.id % len(routes)]) for s in loads]
+    rows += [(None, routes[i]) for i in range(3)]
+    for number, (schedule, route) in enumerate(rows, start=1):
+        # Booked the day before loading, so trip timelines read in order.
+        booked = min(schedule.scheduled_start - timedelta(days=1), now) if schedule else now
+        if schedule:
+            schedule.created_at = booked
+        capacity = float(schedule.truck.capacity_tonnes) if schedule else 12 + number % 3 * 6
+        db.add(
+            DeliveryOrder(
+                number=f"ORD-{now.year}-{number:05d}",
+                customer=CUSTOMERS[number % len(CUSTOMERS)],
+                route=route,
+                weight_tonnes=Decimal(str(round(capacity * 0.8, 2))),
+                priority=OrderPriority.HIGH if number % 4 == 0 else OrderPriority.NORMAL,
+                required_by=now + timedelta(days=1 + number % 3),
+                schedule=schedule,
+                created_at=booked,
+            )
+        )
+
+
+def _sample_care(db: Session, trucks: list[Truck], today, now: datetime, rng) -> None:
+    """Service plans in a mix of states, past services and fuel fills ending at each odometer."""
+    for n, truck in enumerate(trucks):
+        odometer = truck.odometer_km or Decimal(50_000)
+        truck.odometer_km = odometer
+        since_km = (10_400, 9_500, 4_000, 2_500)[n % 4]
+        plan = VehicleServicePlan(
+            truck=truck,
+            title="Engine oil and filters",
+            interval_km=10_000,
+            interval_days=180,
+            last_done_km=odometer - since_km,
+            last_done_on=today - timedelta(days=60),
+        )
+        db.add_all(
+            [
+                plan,
+                VehicleServiceRecord(
+                    truck=truck,
+                    performed_on=plan.last_done_on,
+                    odometer_km=plan.last_done_km,
+                    description="Sample service: oil and filters",
+                    vendor="Sample Garage",
+                    cost=Decimal(rng.randint(12, 28) * 1000),
+                ),
+            ]
+        )
+        usual = 2.6 + (n % 3) * 0.3
+        reading = float(odometer) - 7 * 600
+        for fill in range(8):
+            distance = 600 if fill else 0
+            reading += distance
+            economy = usual * (0.6 if n == 1 and fill == 7 else rng.uniform(0.95, 1.05))
+            litres = round(distance / economy, 2) if fill else 180.0
+            db.add(
+                FuelRecord(
+                    truck=truck,
+                    driver_id=truck.driver_id,
+                    filled_at=now - timedelta(days=(7 - fill) * 6, hours=n),
+                    litres=Decimal(str(litres)),
+                    total_cost=Decimal(str(round(litres * 180, 2))),
+                    odometer_km=Decimal(str(round(reading, 1))),
+                    station="Sample Fuel Station",
+                )
+            )
+
+
 def clear_sample_data(db: Session) -> None:
     if not is_sample_data(db):
         raise RuntimeError("Refusing to clear: the database is not marked as sample data.")
@@ -98,8 +194,16 @@ def clear_sample_data(db: Session) -> None:
     )
     for model in (
         Alert,
+        VehiclePosition,
+        TrackingDevice,
+        Site,
         DriverAssignment,
         DelayIncident,
+        DeliveryOrder,
+        DriverIncident,
+        FuelRecord,
+        VehicleServiceRecord,
+        VehicleServicePlan,
         Dispatch,
         LoadingSchedule,
         ComplianceDocument,
@@ -147,6 +251,11 @@ def load_sample_data(db: Session, today: date | None = None, seed: int = 2026) -
             model=model,
             capacity_tonnes=Decimal(cap),
             driver=drivers[i] if i < len(drivers) else None,
+            category=VehicleCategory.TRACTOR_UNIT if Decimal(cap) >= 24 else VehicleCategory.RIGID,
+            year=2016 + i % 8,
+            fuel_type=FuelType.DIESEL,
+            odometer_km=Decimal(60_000 + 17_350 * i),
+            condition=VehicleCondition.FAIR if i % 5 == 4 else VehicleCondition.GOOD,
         )
         for i, (reg, make, model, cap) in enumerate(TRUCKS)
     ]
@@ -228,6 +337,8 @@ def load_sample_data(db: Session, today: date | None = None, seed: int = 2026) -
                     dispatched_at=depart,
                     expected_arrival_at=expected,
                     status=DispatchStatus.IN_TRANSIT,
+                    in_transit_at=depart,
+                    driver=truck.driver,
                 )
                 load_no += 1
                 if actual <= now:
@@ -282,6 +393,21 @@ def load_sample_data(db: Session, today: date | None = None, seed: int = 2026) -
                     counts["delays"] += 1
 
     trucks[-1].status = TruckStatus.MAINTENANCE
+    _sample_orders(db, routes, now)
+    _sample_care(db, trucks, today, now, rng)
+    db.add_all(
+        DriverIncident(
+            driver=drivers[i],
+            occurred_at=now - timedelta(days=days),
+            type=kind,
+            severity=severity,
+            description=f"Sample incident: {text}",
+        )
+        for i, days, kind, severity, text in (
+            (0, 12, DriverIncidentType.TRAFFIC_VIOLATION, IncidentSeverity.LOW, "speeding notice"),
+            (2, 4, DriverIncidentType.CARGO_DAMAGE, IncidentSeverity.MEDIUM, "torn sheeting"),
+        )
+    )
 
     authorities = {
         DocumentType.INSURANCE: "Sample Insurer Ltd",
@@ -320,4 +446,7 @@ def load_sample_data(db: Session, today: date | None = None, seed: int = 2026) -
         )
     )
     db.commit()
+    from .services.simulation import simulate_positions  # local import avoids a cycle
+
+    simulate_positions(db, now)
     return counts

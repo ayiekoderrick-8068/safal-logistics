@@ -34,6 +34,7 @@ from ..schemas_ops import (
     TruckUpdate,
 )
 from ..services.assignments import set_driver
+from ..services.drivers import PRIVATE_FIELDS, on_trip_driver_ids
 from ..services.operations import (
     commit,
     compliance_by_truck,
@@ -47,6 +48,7 @@ from ..services.operations import (
 from ..services.turnaround import turnaround_minutes
 
 router = APIRouter(prefix="/api", tags=["fleet"])
+_PERSONNEL_ROLES = (Role.ADMIN, Role.OPERATIONS, Role.FLEET_MANAGER, Role.COMPLIANCE)
 # Assignment history: operational staff (viewers do not see personnel history).
 HistoryReader = Annotated[
     User, Depends(require_roles(Role.OPERATIONS, Role.FLEET_MANAGER, Role.COMPLIANCE))
@@ -58,13 +60,18 @@ DB = Annotated[Session, Depends(get_db)]
 
 # ---------- drivers ----------
 @router.get("/drivers", response_model=list[DriverOut])
-def list_drivers(db: DB, _: Reader, unassigned: bool = False) -> list[DriverOut]:
+def list_drivers(db: DB, user: Reader, unassigned: bool = False) -> list[DriverOut]:
     query = select(Driver).options(joinedload(Driver.truck)).order_by(Driver.full_name)
     if unassigned:
         query = query.where(~Driver.truck.has(), Driver.is_active)
+    # Contact and licence details are personal data: viewers only get names.
+    private = {} if user.role in _PERSONNEL_ROLES else dict.fromkeys(PRIVATE_FIELDS)
+    away = on_trip_driver_ids(db)
     return [
         DriverOut.model_validate(d).model_copy(
             update={
+                **private,
+                "on_trip": d.id in away,
                 "truck_id": d.truck.id if d.truck else None,
                 "truck_registration": d.truck.registration if d.truck else None,
             }
@@ -212,6 +219,11 @@ def create_truck(body: TruckIn, request: Request, db: DB, user: FleetWriter) -> 
         make=body.make,
         model=body.model,
         capacity_tonnes=body.capacity_tonnes,
+        category=body.category,
+        year=body.year,
+        fuel_type=body.fuel_type,
+        odometer_km=body.odometer_km,
+        condition=body.condition,
         status=TruckStatus.AVAILABLE,
     )
     db.add(truck)
@@ -244,6 +256,12 @@ def update_truck(
         if attr in fields and getattr(body, attr) is not None:
             setattr(truck, attr, getattr(body, attr))
             changes[attr] = str(getattr(body, attr))
+    # Optional profile fields: an explicit null clears them.
+    for attr in ("category", "year", "fuel_type", "odometer_km", "condition"):
+        value = getattr(body, attr)
+        if attr in fields and value != getattr(truck, attr):
+            setattr(truck, attr, value)
+            changes[attr] = None if value is None else str(value)
 
     if "driver_id" in fields:
         new_driver = _assignable_driver(db, body.driver_id, truck) if body.driver_id else None

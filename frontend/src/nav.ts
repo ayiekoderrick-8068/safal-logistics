@@ -2,8 +2,15 @@ import {
   Activity,
   BarChart3,
   ClipboardList,
+  Columns3,
+  ChartLine,
+  BellRing,
+  Wrench,
+  Fuel,
+  UserRound,
   FileText,
   LayoutDashboard,
+  Map as MapIcon,
   Megaphone,
   Send,
   Settings,
@@ -56,12 +63,38 @@ export const NAV: NavSection[] = [
     label: 'Operations',
     items: [
       {
+        to: '/fleet-map', label: 'Fleet Command', title: 'Fleet Command Centre', icon: MapIcon,
+        description: 'Where each vehicle is and what it is doing.',
+      },
+      {
         to: '/fleet', label: 'Fleet & Trucks', title: 'Fleet Management', icon: Truck,
         description: 'Register trucks, assign drivers and track availability.',
       },
       {
+        to: '/drivers', label: 'Drivers', title: 'Drivers', icon: UserRound,
+        description: 'Driver profiles, availability and delivery performance.',
+      },
+      {
+        to: '/vehicle-maintenance', label: 'Vehicle Maintenance', title: 'Vehicle Maintenance', icon: Wrench,
+        description: 'Service schedules, faults, downtime and cost.',
+        roles: ['admin', 'operations', 'fleet_manager', 'compliance'],
+      },
+      {
+        to: '/fuel', label: 'Fuel', title: 'Fuel Monitoring', icon: Fuel,
+        description: 'Fuel purchases and consumption.',
+        roles: ['admin', 'operations', 'fleet_manager', 'compliance'],
+      },
+      {
         to: '/loading-bays', label: 'Loading Bays', title: 'Loading Bays & Scheduling', icon: Warehouse,
         description: 'Schedule loading and record bay timestamps.',
+      },
+      {
+        to: '/dispatch-board', label: 'Order Board', title: 'Order Board', icon: Columns3,
+        description: 'Delivery orders from request to delivery.',
+      },
+      {
+        to: '/deliveries', label: 'Delivery Monitor', title: 'Delivery Monitor', icon: Activity,
+        description: 'Open trips against their expected arrival.',
       },
       {
         to: '/dispatch', label: 'Dispatch', title: 'Dispatch Management', icon: Send,
@@ -77,6 +110,10 @@ export const NAV: NavSection[] = [
   {
     label: 'Analytics',
     items: [
+      {
+        to: '/fleet-analytics', label: 'Fleet Analytics', title: 'Fleet Analytics', icon: ChartLine,
+        description: 'Deliveries, utilisation, cost and downtime.',
+      },
       {
         to: '/turnaround', label: 'Turnaround Analytics', title: 'Turnaround-Time Analytics', icon: BarChart3,
         description: 'Measure loading turnaround and identify delay causes.',
@@ -98,6 +135,10 @@ export const NAV: NavSection[] = [
         to: '/finance', label: 'Finance', title: 'Finance', icon: Wallet,
         description: 'Trip costs and billing.',
         planned: { milestone: 'Backlog', features: ['Trip cost tracking', 'Fuel and maintenance spend'] },
+      },
+      {
+        to: '/notifications', label: 'Notifications', title: 'Notifications', icon: BellRing,
+        description: 'Send alerts to your phone or email.',
       },
       {
         to: '/announcements', label: 'Announcements', title: 'Announcements', icon: Megaphone,

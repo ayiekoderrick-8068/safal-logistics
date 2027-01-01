@@ -9,6 +9,8 @@ by the Graduate Logistics Systems Analyst role at Safal.
 > operational reporting with CSV and PDF exports). See [Project status](#project-status) for
 > exactly what works, what is sample data, and what remains.
 
+Fleet tracking, the map and GPS integration are described in [docs/FLEET.md](docs/FLEET.md).
+
 ## Tech stack
 
 | Layer    | Technology |

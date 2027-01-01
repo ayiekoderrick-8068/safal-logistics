@@ -8,7 +8,12 @@ import { Modal } from '../../components/ui/Modal'
 import { useApi } from '../../hooks/useApi'
 import { api, ApiError } from '../../lib/api'
 import type { Driver, Truck } from '../../lib/types'
+import { humanize } from '../../lib/format'
 import { truckSchema, type TruckValues } from './truckSchema'
+
+const CATEGORIES = ['rigid', 'tractor_unit', 'tanker', 'flatbed', 'van', 'pickup', 'other']
+const FUELS = ['diesel', 'petrol', 'hybrid', 'electric', 'cng']
+const CONDITIONS = ['good', 'fair', 'poor']
 
 export function TruckFormModal({
   truck,
@@ -37,6 +42,11 @@ export function TruckFormModal({
       capacity_tonnes: truck ? String(truck.capacity_tonnes) : '',
       driver_id: truck?.driver ? String(truck.driver.id) : '',
       status: truck?.status ?? 'available',
+      category: truck?.category ?? '',
+      fuel_type: truck?.fuel_type ?? '',
+      condition: truck?.condition ?? '',
+      year: truck?.year != null ? String(truck.year) : '',
+      odometer_km: truck?.odometer_km != null ? String(truck.odometer_km) : '',
     },
   })
 
@@ -47,6 +57,11 @@ export function TruckFormModal({
       model: v.model || null,
       capacity_tonnes: Number(v.capacity_tonnes),
       driver_id: v.driver_id ? Number(v.driver_id) : null,
+      category: v.category || null,
+      fuel_type: v.fuel_type || null,
+      condition: v.condition || null,
+      year: v.year ? Number(v.year) : null,
+      odometer_km: v.odometer_km ? Number(v.odometer_km) : null,
     }
     try {
       const saved = editing
@@ -99,6 +114,36 @@ export function TruckFormModal({
                 <option key={d.id} value={d.id}>{d.full_name}</option>
               ))}
             </select>
+          </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field id="truck-category" label="Category">
+            <select id="truck-category" {...register('category')} className={inputClass}>
+              <option value="">Not recorded</option>
+              {CATEGORIES.map((v) => <option key={v} value={v}>{v === 'cng' ? 'CNG' : humanize(v)}</option>)}
+            </select>
+          </Field>
+          <Field id="truck-fuel" label="Fuel type">
+            <select id="truck-fuel" {...register('fuel_type')} className={inputClass}>
+              <option value="">Not recorded</option>
+              {FUELS.map((v) => <option key={v} value={v}>{v === 'cng' ? 'CNG' : humanize(v)}</option>)}
+            </select>
+          </Field>
+          <Field id="truck-condition" label="Condition">
+            <select id="truck-condition" {...register('condition')} className={inputClass}>
+              <option value="">Not recorded</option>
+              {CONDITIONS.map((v) => <option key={v} value={v}>{v === 'cng' ? 'CNG' : humanize(v)}</option>)}
+            </select>
+          </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="truck-year" label="Manufacturing year" error={errors.year?.message}>
+            <input type="number" inputMode="numeric" {...a11y('truck-year', errors.year?.message)} {...register('year')}
+              className={inputClass} />
+          </Field>
+          <Field id="truck-odometer" label="Odometer (km)" error={errors.odometer_km?.message}>
+            <input type="number" step="0.1" min="0" inputMode="decimal"
+              {...a11y('truck-odometer', errors.odometer_km?.message)} {...register('odometer_km')} className={inputClass} />
           </Field>
         </div>
         {editing && (

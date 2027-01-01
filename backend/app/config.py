@@ -34,6 +34,17 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5190"]
 
     timezone: str = "Africa/Nairobi"
+
+    # Phone/browser push (Web Push). Create keys with: python -m app.cli generate-push-keys
+    vapid_public_key: str | None = None
+    vapid_private_key: str | None = None
+    vapid_contact: str = "mailto:admin@example.com"
+    # Email notifications; left unset, no email is sent.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str | None = None
     default_turnaround_target_minutes: int = Field(default=120, gt=0)
     bay_operating_hours_per_day: int = Field(default=12, gt=0, le=24)
     # Minutes of lateness tolerated before a load/delivery counts as delayed.
