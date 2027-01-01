@@ -32,6 +32,7 @@ from .db import SessionLocal
 from .services import throttle
 from .services.alerts import refresh_alerts
 from .services.app_settings import get_setting, set_setting
+from .services.notifications import deliver_pending
 
 log = logging.getLogger("logitrack.worker")
 HEARTBEAT_KEY = "worker_heartbeat"
@@ -41,6 +42,7 @@ def run_checks(now: datetime | None = None) -> dict[str, int]:
     """One unit of work in its own session/transaction."""
     with SessionLocal() as db:
         stats = refresh_alerts(db, now=now, force=True)
+        stats.update(deliver_pending(db, now))
         purged = throttle.purge_expired(db, now)
         db.commit()
     return {**stats, "throttle_counters_purged": purged}

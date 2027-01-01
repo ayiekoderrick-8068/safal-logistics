@@ -12,7 +12,7 @@ from ..db import get_db
 from ..deps import get_current_user, require_roles
 from ..models import Alert, AlertSeverity, AlertStatus, AlertType, Role, User
 from ..schemas_ops import Page, Ref
-from ..services.alerts import link_for, refresh_alerts
+from ..services.alerts import link_for, refresh_alerts, visible_to
 from ..services.operations import commit, conflict, invalid, not_found, utcnow
 
 router = APIRouter(prefix="/api/alerts", tags=["alerts"])
@@ -118,7 +118,7 @@ def _get(db: Session, alert_id: int) -> Alert:
 @router.get("", response_model=Page[AlertOut])
 def list_alerts(
     db: DB,
-    _: Reader,
+    user: Reader,
     status_: str = Query(
         "active", alias="status", pattern="^(active|open|acknowledged|resolved|all)$"
     ),
@@ -129,7 +129,7 @@ def list_alerts(
     offset: int = Query(0, ge=0),
 ) -> Page[AlertOut]:
     _refresh_on_read(db)
-    query = select(Alert)
+    query = select(Alert).where(visible_to(user))
     if status_ == "active":
         query = query.where(Alert.status != AlertStatus.RESOLVED)
     elif status_ != "all":
@@ -157,22 +157,27 @@ def list_alerts(
 
 
 @router.get("/summary", response_model=AlertSummary)
-def summary(db: DB, _: Reader) -> AlertSummary:
+def summary(db: DB, user: Reader) -> AlertSummary:
     _refresh_on_read(db)
     rows = dict(
         db.execute(
             select(Alert.severity, func.count(Alert.id))
-            .where(Alert.status == AlertStatus.OPEN)
+            .where(Alert.status == AlertStatus.OPEN, visible_to(user))
             .group_by(Alert.severity)
         ).all()
     )
     acknowledged = (
-        db.scalar(select(func.count(Alert.id)).where(Alert.status == AlertStatus.ACKNOWLEDGED)) or 0
+        db.scalar(
+            select(func.count(Alert.id)).where(
+                Alert.status == AlertStatus.ACKNOWLEDGED, visible_to(user)
+            )
+        )
+        or 0
     )
     latest = db.scalars(
         select(Alert)
         .options(*_OPTIONS)
-        .where(Alert.status == AlertStatus.OPEN)
+        .where(Alert.status == AlertStatus.OPEN, visible_to(user))
         .order_by(_SEVERITY_ORDER, Alert.last_seen_at.desc())
         .limit(5)
     ).unique()

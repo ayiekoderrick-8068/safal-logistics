@@ -7,5 +7,5 @@
   ],
   "theme_color": "#082736",
   "background_color": "#082736",
-  "display": "browser"
+  "display": "standalone"
 }

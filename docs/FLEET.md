@@ -125,3 +125,26 @@ Loading Bays page have no order and are only counted on the board.
 - A result at least 25% below the truck's median (after three measurements) is marked
   unusual. It is a prompt to check, not proof of misuse.
 - Fills are entered by hand; no fuel card or tank sensor is connected.
+
+## Fleet analytics
+
+Compares a period with the one of equal length just before it. Completed deliveries are
+counted by arrival date. Utilisation is truck-days with a departure divided by trucks x days.
+"Right now" figures ignore the dates. Viewers do not see costs and cannot export.
+
+## Phone and email notifications
+
+Alerts are sent by the background worker (`uv run python -m app.worker`).
+
+1. Phone/browser: run `uv run python -m app.cli generate-push-keys`, add the two lines to
+   `.env`, set `LOGITRACK_VAPID_CONTACT=mailto:you@yourdomain`, and restart the API and
+   worker. The site must be served over HTTPS (localhost also works). On each phone, sign in,
+   open Notifications and choose "Enable on this device". On iPhone, add LogiTrack to the
+   Home Screen first.
+2. Email: set `LOGITRACK_SMTP_HOST`, `LOGITRACK_SMTP_PORT` (default 587, STARTTLS),
+   `LOGITRACK_SMTP_USERNAME`, `LOGITRACK_SMTP_PASSWORD` and `LOGITRACK_SMTP_FROM`.
+
+The worker needs outbound HTTPS to the browser push services and access to the mail server.
+A failed send is logged and not retried; the alert stays visible in the app. Alerts that
+existed before the upgrade are not sent. Viewers are not sent fault, service or fuel alerts.
+SMS is not supported.

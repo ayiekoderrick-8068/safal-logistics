@@ -16,7 +16,7 @@ Refresh runs on read (throttled by LOGITRACK_ALERT_REFRESH_SECONDS) and via
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import select, text
+from sqlalchemy import select, text, true
 from sqlalchemy.orm import Session, joinedload
 
 from ..config import get_settings
@@ -31,9 +31,11 @@ from ..models import (
     DocumentType,
     IncidentStatus,
     LoadingSchedule,
+    Role,
     ScheduleStatus,
     Truck,
     TruckStatus,
+    User,
     VehicleServicePlan,
 )
 from .app_settings import get_setting, set_setting, turnaround_target_minutes
@@ -324,6 +326,7 @@ def refresh_alerts(db: Session, now: datetime | None = None, force: bool = False
                 _RANK[c.severity] > _RANK[alert.severity]
                 and alert.status == AlertStatus.ACKNOWLEDGED
             ):
+                alert.notified_at = None  # worse than when last sent
                 alert.status, alert.acknowledged_at, alert.acknowledged_by_id = (
                     AlertStatus.OPEN,
                     None,
@@ -364,6 +367,20 @@ def refresh_alerts(db: Session, now: datetime | None = None, force: bool = False
     set_setting(db, REFRESHED_AT_KEY, now.isoformat())
     db.commit()
     return stats
+
+
+# Fault, service and fuel alerts carry detail that viewers may not see elsewhere.
+CARE_TYPES = (
+    AlertType.SERVICE_DUE,
+    AlertType.SERVICE_OVERDUE,
+    AlertType.VEHICLE_FAULT,
+    AlertType.FUEL_ANOMALY,
+)
+
+
+def visible_to(user: User):
+    """SQL condition limiting alerts to what this user may read."""
+    return Alert.alert_type.not_in(CARE_TYPES) if user.role == Role.VIEWER else true()
 
 
 def link_for(alert: Alert) -> str:

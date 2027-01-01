@@ -70,6 +70,9 @@ export function NotificationBell() {
           {!data ? <p className="px-1 py-4 text-sm text-ink-muted">Loading…</p>
             : data.latest.length === 0 ? <p className="px-1 py-4 text-sm text-ink-muted">No open alerts.</p>
             : <ul className="max-h-96 space-y-2 overflow-y-auto">{data.latest.map((a) => <AlertItem key={a.id} alert={a} />)}</ul>}
+          <Link to="/notifications" className="mt-2 block text-center text-sm font-semibold text-primary hover:underline">
+            Phone and email settings
+          </Link>
           <Link to="/alerts" className="mt-3 block rounded-xl bg-surface-muted px-3 py-2 text-center text-sm font-semibold text-primary hover:bg-sky-100">
             View all alerts
           </Link>

@@ -35,6 +35,12 @@ const DeliveryMonitorPage = lazy(() =>
 )
 const VehicleCarePage = lazy(() => import('./pages/care/VehicleCarePage').then((m) => ({ default: m.VehicleCarePage })))
 const FuelPage = lazy(() => import('./pages/care/FuelPage').then((m) => ({ default: m.FuelPage })))
+const FleetAnalyticsPage = lazy(() =>
+  import('./pages/analytics/FleetAnalyticsPage').then((m) => ({ default: m.FleetAnalyticsPage })),
+)
+const NotificationsPage = lazy(() =>
+  import('./pages/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })),
+)
 const LoadingBaysPage = lazy(() =>
   import('./pages/loading/LoadingBaysPage').then((m) => ({ default: m.LoadingBaysPage })),
 )
@@ -139,6 +145,8 @@ export function AppRoutes() {
         <Route path="deliveries" element={<Lazy><DeliveryMonitorPage /></Lazy>} />
         <Route path="vehicle-maintenance" element={<Lazy><VehicleCarePage /></Lazy>} />
         <Route path="fuel" element={<Lazy><FuelPage /></Lazy>} />
+        <Route path="fleet-analytics" element={<Lazy><FleetAnalyticsPage /></Lazy>} />
+        <Route path="notifications" element={<Lazy><NotificationsPage /></Lazy>} />
         <Route path="loading-bays" element={<Lazy><LoadingBaysPage /></Lazy>} />
         <Route path="dispatch" element={<Lazy><DispatchPage /></Lazy>} />
         <Route path="compliance" element={<Lazy><ComplianceRecordsPage /></Lazy>} />

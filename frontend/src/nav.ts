@@ -3,6 +3,8 @@ import {
   BarChart3,
   ClipboardList,
   Columns3,
+  ChartLine,
+  BellRing,
   Wrench,
   Fuel,
   UserRound,
@@ -109,6 +111,10 @@ export const NAV: NavSection[] = [
     label: 'Analytics',
     items: [
       {
+        to: '/fleet-analytics', label: 'Fleet Analytics', title: 'Fleet Analytics', icon: ChartLine,
+        description: 'Deliveries, utilisation, cost and downtime.',
+      },
+      {
         to: '/turnaround', label: 'Turnaround Analytics', title: 'Turnaround-Time Analytics', icon: BarChart3,
         description: 'Measure loading turnaround and identify delay causes.',
       },
@@ -129,6 +135,10 @@ export const NAV: NavSection[] = [
         to: '/finance', label: 'Finance', title: 'Finance', icon: Wallet,
         description: 'Trip costs and billing.',
         planned: { milestone: 'Backlog', features: ['Trip cost tracking', 'Fuel and maintenance spend'] },
+      },
+      {
+        to: '/notifications', label: 'Notifications', title: 'Notifications', icon: BellRing,
+        description: 'Send alerts to your phone or email.',
       },
       {
         to: '/announcements', label: 'Announcements', title: 'Announcements', icon: Megaphone,

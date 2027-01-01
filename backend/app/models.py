@@ -822,6 +822,37 @@ class ComplianceDocument(TimestampMixin, Base):
     truck: Mapped[Truck] = relationship()
 
 
+class NotificationPreference(Base):
+    __tablename__ = "notification_preferences"
+    __table_args__ = (
+        CheckConstraint("min_severity IN ('warning', 'critical')", name="severity_valid"),
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    min_severity: Mapped[str] = mapped_column(
+        String(16), default="critical", server_default="critical"
+    )
+    email_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
+
+
+class PushSubscription(Base):
+    """One browser or phone that agreed to receive notifications."""
+
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(1000), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    device: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Alert(TimestampMixin, Base):
     """Operational alert. Deduplicated by dedup_key: at most one unresolved alert per key."""
 
@@ -845,6 +876,8 @@ class Alert(TimestampMixin, Base):
     status: Mapped[AlertStatus] = mapped_column(
         _enum(AlertStatus, "alert_status"), default=AlertStatus.OPEN
     )
+    # When phone/email delivery was attempted. NULL = still to be sent.
+    notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     dedup_key: Mapped[str] = mapped_column(String(160), index=True)
     title: Mapped[str] = mapped_column(String(160))
     message: Mapped[str] = mapped_column(String(500))
