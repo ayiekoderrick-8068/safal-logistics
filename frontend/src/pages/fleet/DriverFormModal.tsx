@@ -17,26 +17,51 @@ const schema = z.object({
     .refine((v) => v === '' || /^\+?[0-9 ]{7,20}$/.test(v), 'Use 7–20 digits, optionally starting with +'),
   licence_number: z.string().trim().min(3, 'Enter the driving licence number').max(50),
   licence_expiry: z.string(),
+  licence_class: z.string().trim().max(20).optional(),
+  email: z.union([z.literal(''), z.email('Enter a valid email address')]).optional(),
+  emergency_contact_name: z.string().trim().max(120).optional(),
+  emergency_contact_phone: z.string().trim().max(30).optional(),
 })
 type Values = z.infer<typeof schema>
 
-export function DriverFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: (d: Driver) => void }) {
+interface Props {
+  /** Present when editing an existing driver. */
+  driver?: Driver
+  onClose: () => void
+  onSaved: (d: Driver) => void
+}
+
+export function DriverFormModal({ driver: existing, onClose, onSaved }: Props) {
   const [serverError, setServerError] = useState<string | null>(null)
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { full_name: '', phone: '', licence_number: '', licence_expiry: '' },
+    defaultValues: {
+      full_name: existing?.full_name ?? '',
+      phone: existing?.phone ?? '',
+      licence_number: existing?.licence_number ?? '',
+      licence_expiry: existing?.licence_expiry ?? '',
+      licence_class: existing?.licence_class ?? '',
+      email: existing?.email ?? '',
+      emergency_contact_name: existing?.emergency_contact_name ?? '',
+      emergency_contact_phone: existing?.emergency_contact_phone ?? '',
+    },
   })
 
   const submit = handleSubmit(async (v) => {
     setServerError(null)
     try {
-      const driver = await api<Driver>('/drivers', {
-        method: 'POST',
+      const driver = await api<Driver>(existing ? `/drivers/${existing.id}` : '/drivers', {
+        method: existing ? 'PATCH' : 'POST',
         body: JSON.stringify({
           full_name: v.full_name,
           phone: v.phone || null,
           licence_number: v.licence_number,
           licence_expiry: v.licence_expiry || null,
+          licence_class: v.licence_class || null,
+          email: v.email || null,
+          emergency_contact_name: v.emergency_contact_name || null,
+          emergency_contact_phone: v.emergency_contact_phone || null,
+          ...(existing && { is_active: existing.is_active }),
         }),
       })
       onSaved(driver)
@@ -46,7 +71,7 @@ export function DriverFormModal({ onClose, onSaved }: { onClose: () => void; onS
   })
 
   return (
-    <Modal title="Add Driver" description="Drivers can then be assigned to a truck." onClose={onClose}>
+    <Modal title={existing ? 'Edit driver' : 'Add Driver'} description={existing ? undefined : 'Drivers can then be assigned to a truck.'} onClose={onClose}>
       <form onSubmit={submit} noValidate className="space-y-4">
         <FormError message={serverError} />
         <Field id="driver-name" label="Full name" error={errors.full_name?.message}>
@@ -65,6 +90,20 @@ export function DriverFormModal({ onClose, onSaved }: { onClose: () => void; onS
           <input type="tel" {...a11y('driver-phone', errors.phone?.message)} {...register('phone')}
             placeholder="+254 7XX XXX XXX" className={inputClass} />
         </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="driver-class" label="Licence class (optional)">
+            <input id="driver-class" {...register('licence_class')} maxLength={20} className={inputClass} />
+          </Field>
+          <Field id="driver-email" label="Email (optional)" error={errors.email?.message}>
+            <input type="email" {...a11y('driver-email', errors.email?.message)} {...register('email')} className={inputClass} />
+          </Field>
+          <Field id="driver-kin" label="Emergency contact (optional)">
+            <input id="driver-kin" {...register('emergency_contact_name')} maxLength={120} className={inputClass} />
+          </Field>
+          <Field id="driver-kin-phone" label="Emergency phone (optional)">
+            <input id="driver-kin-phone" type="tel" {...register('emergency_contact_phone')} maxLength={30} className={inputClass} />
+          </Field>
+        </div>
         <FormActions submitLabel="Save driver" submitting={isSubmitting} onCancel={onClose} />
       </form>
     </Modal>

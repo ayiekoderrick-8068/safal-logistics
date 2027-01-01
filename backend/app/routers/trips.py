@@ -16,7 +16,6 @@ from ..models import (
     DispatchStatus,
     Role,
     TripNote,
-    Truck,
     User,
 )
 from ..schemas_ops import Ref
@@ -35,7 +34,8 @@ def _get(db: Session, dispatch_id: int) -> Dispatch:
         Dispatch,
         dispatch_id,
         options=[
-            joinedload(Dispatch.truck).joinedload(Truck.driver),
+            joinedload(Dispatch.truck),
+            joinedload(Dispatch.driver),
             joinedload(Dispatch.route),
             joinedload(Dispatch.schedule),
         ],
@@ -83,7 +83,7 @@ def trip(dispatch_id: int, db: DB, _: Reader) -> TripDetail:
 
     end = d.actual_arrival_at or utcnow()
     late = max(0, int((end - d.expected_arrival_at).total_seconds() // 60))
-    driver = d.truck.driver
+    driver = d.driver
     travelled = None
     if d.odometer_start_km is not None and d.odometer_end_km is not None:
         travelled = float(d.odometer_end_km - d.odometer_start_km)

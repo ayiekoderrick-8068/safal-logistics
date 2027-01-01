@@ -188,6 +188,7 @@ def create_dispatch(body: DispatchIn, request: Request, db: DB, user: OpsWriter)
         notes=body.notes,
         created_by_id=user.id,
         odometer_start_km=schedule.truck.odometer_km,
+        driver=schedule.truck.driver,
     )
     schedule.truck.status = TruckStatus.IN_TRANSIT
     db.add(d)

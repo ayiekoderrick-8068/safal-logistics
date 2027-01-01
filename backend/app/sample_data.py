@@ -27,7 +27,10 @@ from .models import (
     DocumentType,
     Driver,
     DriverAssignment,
+    DriverIncident,
+    DriverIncidentType,
     FuelType,
+    IncidentSeverity,
     IncidentStatus,
     LoadingBay,
     LoadingSchedule,
@@ -147,6 +150,7 @@ def clear_sample_data(db: Session) -> None:
         DriverAssignment,
         DelayIncident,
         DeliveryOrder,
+        DriverIncident,
         Dispatch,
         LoadingSchedule,
         ComplianceDocument,
@@ -281,6 +285,7 @@ def load_sample_data(db: Session, today: date | None = None, seed: int = 2026) -
                     expected_arrival_at=expected,
                     status=DispatchStatus.IN_TRANSIT,
                     in_transit_at=depart,
+                    driver=truck.driver,
                 )
                 load_no += 1
                 if actual <= now:
@@ -336,6 +341,19 @@ def load_sample_data(db: Session, today: date | None = None, seed: int = 2026) -
 
     trucks[-1].status = TruckStatus.MAINTENANCE
     _sample_orders(db, routes, now)
+    db.add_all(
+        DriverIncident(
+            driver=drivers[i],
+            occurred_at=now - timedelta(days=days),
+            type=kind,
+            severity=severity,
+            description=f"Sample incident: {text}",
+        )
+        for i, days, kind, severity, text in (
+            (0, 12, DriverIncidentType.TRAFFIC_VIOLATION, IncidentSeverity.LOW, "speeding notice"),
+            (2, 4, DriverIncidentType.CARGO_DAMAGE, IncidentSeverity.MEDIUM, "torn sheeting"),
+        )
+    )
 
     authorities = {
         DocumentType.INSURANCE: "Sample Insurer Ltd",

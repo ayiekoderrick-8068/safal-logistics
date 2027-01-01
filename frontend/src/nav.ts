@@ -3,6 +3,7 @@ import {
   BarChart3,
   ClipboardList,
   Columns3,
+  UserRound,
   FileText,
   LayoutDashboard,
   Map as MapIcon,
@@ -66,12 +67,20 @@ export const NAV: NavSection[] = [
         description: 'Register trucks, assign drivers and track availability.',
       },
       {
+        to: '/drivers', label: 'Drivers', title: 'Drivers', icon: UserRound,
+        description: 'Driver profiles, availability and delivery performance.',
+      },
+      {
         to: '/loading-bays', label: 'Loading Bays', title: 'Loading Bays & Scheduling', icon: Warehouse,
         description: 'Schedule loading and record bay timestamps.',
       },
       {
         to: '/dispatch-board', label: 'Order Board', title: 'Order Board', icon: Columns3,
         description: 'Delivery orders from request to delivery.',
+      },
+      {
+        to: '/deliveries', label: 'Delivery Monitor', title: 'Delivery Monitor', icon: Activity,
+        description: 'Open trips against their expected arrival.',
       },
       {
         to: '/dispatch', label: 'Dispatch', title: 'Dispatch Management', icon: Send,

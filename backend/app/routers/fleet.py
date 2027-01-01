@@ -34,6 +34,7 @@ from ..schemas_ops import (
     TruckUpdate,
 )
 from ..services.assignments import set_driver
+from ..services.drivers import PRIVATE_FIELDS, on_trip_driver_ids
 from ..services.operations import (
     commit,
     compliance_by_truck,
@@ -64,13 +65,13 @@ def list_drivers(db: DB, user: Reader, unassigned: bool = False) -> list[DriverO
     if unassigned:
         query = query.where(~Driver.truck.has(), Driver.is_active)
     # Contact and licence details are personal data: viewers only get names.
-    private = {} if user.role in _PERSONNEL_ROLES else {"phone": None, "licence_number": None}
-    if private:
-        private["licence_expiry"] = None
+    private = {} if user.role in _PERSONNEL_ROLES else dict.fromkeys(PRIVATE_FIELDS)
+    away = on_trip_driver_ids(db)
     return [
         DriverOut.model_validate(d).model_copy(
             update={
                 **private,
+                "on_trip": d.id in away,
                 "truck_id": d.truck.id if d.truck else None,
                 "truck_registration": d.truck.registration if d.truck else None,
             }

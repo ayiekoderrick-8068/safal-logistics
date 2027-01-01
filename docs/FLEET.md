@@ -91,3 +91,17 @@ existing reports are unchanged. Truck suggestion is a fixed rule: the smallest t
 fits the weight, has valid documents and a licensed driver, and has no overlapping booking.
 Orders travel on one truck; split loads are not supported. Loads booked directly on the
 Loading Bays page have no order and are only counted on the board.
+
+## Drivers and delivery monitoring
+
+- A dispatch records who drove at departure; changing a truck's driver later does not
+  rewrite history. Older trips were attributed from the assignment history.
+- A driver who is off duty, on leave or inactive blocks assignment and dispatch.
+- Performance counts delivered trips. "On time" means arrival within the delay grace period.
+  Late arrivals have many causes, so the figure is not a judgement of the driver by itself.
+- Distance uses odometer readings when both exist, otherwise the route distance.
+- Viewers see driver names only: no contacts, licences, incidents or performance.
+- The Delivery Monitor refreshes every 30 seconds. "At risk" is a rule: deadline passed,
+  expected arrival after the deadline, overdue with the deadline close, not enough travel
+  time left, or unassigned within 24 hours of the deadline.
+- No messages are sent to drivers or customers; that needs an SMS or email provider.

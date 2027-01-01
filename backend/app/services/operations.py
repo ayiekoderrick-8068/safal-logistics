@@ -161,7 +161,7 @@ def dispatch_out(
         overdue = late > grace
     delay_minutes = max(0, int(late.total_seconds() // 60))
     schedule = d.schedule
-    driver = d.truck.driver
+    driver = d.driver
     return DispatchOut(
         id=d.id,
         load_ref=d.load_ref,

@@ -11,6 +11,7 @@ from .models import (
     DelayCause,
     DispatchStatus,
     DocumentType,
+    DriverAvailability,
     FuelType,
     ScheduleStatus,
     TruckStatus,
@@ -47,6 +48,10 @@ class DriverIn(BaseModel):
     phone: str | None = Field(default=None, max_length=30)
     licence_number: str = Field(min_length=3, max_length=50)
     licence_expiry: date | None = None
+    licence_class: str | None = Field(default=None, max_length=20)
+    email: str | None = Field(default=None, max_length=120, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    emergency_contact_name: str | None = Field(default=None, max_length=120)
+    emergency_contact_phone: str | None = Field(default=None, max_length=30)
 
     @field_validator("full_name", "licence_number", "phone", mode="before")
     @classmethod
@@ -73,7 +78,13 @@ class DriverOut(BaseModel):
     phone: str | None
     licence_number: str | None
     licence_expiry: date | None
+    licence_class: str | None = None
+    email: str | None = None
+    emergency_contact_name: str | None = None
+    emergency_contact_phone: str | None = None
     is_active: bool
+    availability: DriverAvailability = DriverAvailability.AVAILABLE
+    on_trip: bool = False
     truck_id: int | None = None
     truck_registration: str | None = None
 

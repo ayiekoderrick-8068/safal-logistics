@@ -23,6 +23,7 @@ from ..models import (
     ComplianceDocument,
     ComplianceRequirement,
     DocumentType,
+    DriverAvailability,
     Truck,
     TruckStatus,
 )
@@ -174,6 +175,8 @@ def driver_blockers(truck: Truck, today: date) -> list[str]:
         return [f"{truck.registration} has no driver assigned."]
     if not driver.is_active:
         return [f"{driver.full_name} is not an active driver."]
+    if driver.availability in (DriverAvailability.OFF_DUTY, DriverAvailability.ON_LEAVE):
+        return [f"{driver.full_name} is {driver.availability.value.replace('_', ' ')}."]
     if driver.licence_expiry and driver.licence_expiry < today:
         return [f"{driver.full_name}'s driving licence expired on {_fmt(driver.licence_expiry)}."]
     return []

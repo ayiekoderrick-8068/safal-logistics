@@ -63,7 +63,7 @@ def order_out(order: DeliveryOrder, now: datetime) -> OrderOut:
     d = s.dispatch if s else None
     stage = stage_of(order)
     arrived = d.actual_arrival_at if d else None
-    driver = s.truck.driver if s else None
+    driver = d.driver if d else s.truck.driver if s else None
     return OrderOut(
         id=order.id,
         number=order.number,

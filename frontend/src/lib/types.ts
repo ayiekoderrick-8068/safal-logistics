@@ -72,7 +72,13 @@ export interface Driver {
   phone: string | null
   licence_number: string | null
   licence_expiry: string | null
+  licence_class?: string | null
+  email?: string | null
+  emergency_contact_name?: string | null
+  emergency_contact_phone?: string | null
   is_active: boolean
+  availability?: 'available' | 'off_duty' | 'on_leave'
+  on_trip?: boolean
   truck_id: number | null
   truck_registration: string | null
 }

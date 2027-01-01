@@ -151,6 +151,26 @@ class DelayCause(enum.StrEnum):
     OTHER = "other"
 
 
+class DriverAvailability(enum.StrEnum):
+    AVAILABLE = "available"
+    OFF_DUTY = "off_duty"
+    ON_LEAVE = "on_leave"
+
+
+class DriverIncidentType(enum.StrEnum):
+    ACCIDENT = "accident"
+    TRAFFIC_VIOLATION = "traffic_violation"
+    CARGO_DAMAGE = "cargo_damage"
+    COMPLAINT = "complaint"
+    OTHER = "other"
+
+
+class IncidentSeverity(enum.StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
 class IncidentStatus(enum.StrEnum):
     OPEN = "open"
     INVESTIGATING = "investigating"
@@ -250,7 +270,16 @@ class Driver(TimestampMixin, Base):
     phone: Mapped[str | None] = mapped_column(String(30))
     licence_number: Mapped[str] = mapped_column(String(50), unique=True)
     licence_expiry: Mapped[date | None] = mapped_column(Date)
+    licence_class: Mapped[str | None] = mapped_column(String(20))
+    email: Mapped[str | None] = mapped_column(String(120))
+    emergency_contact_name: Mapped[str | None] = mapped_column(String(120))
+    emergency_contact_phone: Mapped[str | None] = mapped_column(String(30))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    availability: Mapped[DriverAvailability] = mapped_column(
+        _enum(DriverAvailability, "driver_availability"),
+        default=DriverAvailability.AVAILABLE,
+        server_default="available",
+    )
 
     truck: Mapped[Truck | None] = relationship(back_populates="driver")
 
@@ -509,7 +538,12 @@ class Dispatch(TimestampMixin, Base):
     delivery_note: Mapped[str | None] = mapped_column(String(500))
     odometer_start_km: Mapped[Decimal | None] = mapped_column(Numeric(10, 1))
     odometer_end_km: Mapped[Decimal | None] = mapped_column(Numeric(10, 1))
+    # Who drove, fixed at departure: the truck's current driver may change afterwards.
+    driver_id: Mapped[int | None] = mapped_column(
+        ForeignKey("drivers.id", ondelete="SET NULL"), index=True
+    )
 
+    driver: Mapped[Driver | None] = relationship()
     truck: Mapped[Truck] = relationship()
     route: Mapped[Route] = relationship()
     schedule: Mapped[LoadingSchedule | None] = relationship(back_populates="dispatch")
@@ -562,6 +596,34 @@ class TripNote(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     author: Mapped[User | None] = relationship()
+
+
+class DriverIncident(TimestampMixin, Base):
+    """Something reported about a driver. Separate from delay incidents, which describe the
+    operation and are often nobody's fault."""
+
+    __tablename__ = "driver_incidents"
+    __table_args__ = (
+        CheckConstraint("(resolved_at IS NULL) = (resolution IS NULL)", name="resolution_complete"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    driver_id: Mapped[int] = mapped_column(ForeignKey("drivers.id", ondelete="CASCADE"), index=True)
+    dispatch_id: Mapped[int | None] = mapped_column(
+        ForeignKey("dispatches.id", ondelete="SET NULL")
+    )
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    type: Mapped[DriverIncidentType] = mapped_column(
+        _enum(DriverIncidentType, "driver_incident_type")
+    )
+    severity: Mapped[IncidentSeverity] = mapped_column(_enum(IncidentSeverity, "incident_severity"))
+    description: Mapped[str] = mapped_column(String(500))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolution: Mapped[str | None] = mapped_column(String(500))
+    reported_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+    driver: Mapped[Driver] = relationship()
+    dispatch: Mapped[Dispatch | None] = relationship()
 
 
 class DelayIncident(TimestampMixin, Base):
